@@ -96,7 +96,7 @@ class PoolDriftCheckerTest {
                 "ch1", "desc", io.casehub.qhorus.api.channel.ChannelSemantic.APPEND,
                 null, null, null, null, null, null, null,
                 null, null, null, null,
-                null, null, null);
+                null, null, null, null, null);
 
         assertEquals(NodeStatus.UNKNOWN, checker.check(spec, TENANCY_ID));
     }

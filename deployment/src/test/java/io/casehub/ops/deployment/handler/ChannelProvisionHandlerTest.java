@@ -53,7 +53,7 @@ class ChannelProvisionHandlerTest {
                 null, // externalKey
                 null, // outboundConnectorId
                 null, // outboundDestination
-                null, null, null
+                null, null, null, null, null
         );
 
         ProvisionResult result = handler.provision(spec, new ProvisionContext("test-tenancy", emptyGraph));
@@ -86,7 +86,7 @@ class ChannelProvisionHandlerTest {
                 50,
                 5,
                 null, null, null, null,
-                null, null, null
+                null, null, null, null, null
         );
         handler.provision(initialSpec, new ProvisionContext("test-tenancy", emptyGraph));
         Channel initial = stub.findByName("events").orElseThrow();
@@ -105,7 +105,7 @@ class ChannelProvisionHandlerTest {
                 200,
                 20,
                 null, null, null, null,
-                null, null, null
+                null, null, null, null, null
         );
 
         ProvisionResult result = handler.provision(updatedSpec, new ProvisionContext("test-tenancy", emptyGraph));
@@ -132,7 +132,7 @@ class ChannelProvisionHandlerTest {
                 Set.of(), Set.of(),
                 null, null, null, null, null,
                 null, null, null, null,
-                null, null, null
+                null, null, null, null, null
         );
         handler.provision(spec, new ProvisionContext("test-tenancy", emptyGraph));
         assertThat(stub.findByName("temp-channel")).isPresent();
@@ -152,7 +152,7 @@ class ChannelProvisionHandlerTest {
                 Set.of(), Set.of(),
                 null, null, null, null, null,
                 null, null, null, null,
-                null, null, null
+                null, null, null, null, null
         );
 
         DeprovisionResult result = handler.deprovision(spec, new DeprovisionContext("test-tenancy", emptyGraph));
@@ -169,6 +169,7 @@ class ChannelProvisionHandlerTest {
                 null, null, null, null, null, null, null,
                 null, null, null, null,
                 List.of("NEGOTIATION"),
+                null, null,
                 List.of("agent-a", "agent-b"),
                 Map.of("negotiation.acceptance", "majority", "negotiation.max-rounds", "3")
         );
@@ -190,7 +191,7 @@ class ChannelProvisionHandlerTest {
                 ChannelSemantic.APPEND,
                 null, null, null, null, null, null, null,
                 null, null, null, null,
-                null, null,
+                null, null, null, null,
                 Map.of("negotiation.acceptance", "majority", "extra.key", "val")
         );
         handler.provision(initialSpec, new ProvisionContext("test-tenancy", emptyGraph));
@@ -201,7 +202,7 @@ class ChannelProvisionHandlerTest {
                 ChannelSemantic.APPEND,
                 null, null, null, null, null, null, null,
                 null, null, null, null,
-                null, null,
+                null, null, null, null,
                 Map.of("negotiation.acceptance", "unanimous")
         );
         handler.provision(updatedSpec, new ProvisionContext("test-tenancy", emptyGraph));

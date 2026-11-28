@@ -26,8 +26,13 @@ import io.casehub.yaml.core.module.YamlModule;
 import io.casehub.yaml.core.module.YamlModuleFile;
 import io.casehub.yaml.jackson.YamlMappers;
 
+import io.casehub.ops.api.deployment.ChannelNodeSpec;
+import io.casehub.ops.service.topology.PlaybookContentResolver;
+
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URISyntaxException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -140,6 +145,33 @@ public abstract class TopologyTestBase {
         return ((CompilationResult.SingleGraph) result).graph();
     }
 
+
+    public static DesiredStateGraph compileAndResolvePlaybooks(String yamlResourcePath,
+                                                                  Map<String, String> typeRegistry) throws IOException {
+        DesiredStateGraph graph = compileSingleGraph(yamlResourcePath, typeRegistry);
+        try {
+            var yamlUrl = TopologyTestBase.class.getClassLoader().getResource(yamlResourcePath);
+            assertThat(yamlUrl).as("resource must exist: " + yamlResourcePath).isNotNull();
+            Path topologyDir = Path.of(yamlUrl.toURI()).getParent();
+            var resolver = new PlaybookContentResolver();
+            var allNodes = new ArrayList<DesiredNode>();
+            for (var node : graph.nodes().values()) {
+                if (node.spec() instanceof ChannelNodeSpec channelSpec
+                        && channelSpec.protocolPlaybooks() != null
+                        && !channelSpec.protocolPlaybooks().isEmpty()) {
+                    var contents = resolver.resolve(channelSpec.protocolPlaybooks(), topologyDir);
+                    var enriched = channelSpec.withProtocolPlaybookContents(contents);
+                    allNodes.add(new DesiredNode(node.id(), enriched, node.humanGating(),
+                            node.hooks(), node.targetStatus()));
+                } else {
+                    allNodes.add(node);
+                }
+            }
+            return FACTORY.of(allNodes, List.copyOf(graph.dependencies()));
+        } catch (URISyntaxException e) {
+            throw new IOException("Failed to resolve topology directory", e);
+        }
+    }
 
     public static CompilationResult.Lifecycle compileLifecycle(String resourcePath) throws IOException {
         GoalCompiler<Void> compiler = compileExemplar(resourcePath);

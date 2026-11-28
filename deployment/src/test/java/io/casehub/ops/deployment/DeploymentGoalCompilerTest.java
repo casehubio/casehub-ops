@@ -441,7 +441,7 @@ class DeploymentGoalCompilerTest {
         return new ChannelNodeSpec(name, null, ChannelSemantic.APPEND,
                 null, null, null, null, null, null, null,
                 null, null, null, null,
-                null, null, null);
+                null, null, null, null, null);
     }
 }
 

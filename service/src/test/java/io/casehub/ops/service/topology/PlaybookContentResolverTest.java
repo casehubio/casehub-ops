@@ -1,0 +1,80 @@
+package io.casehub.ops.service.topology;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class PlaybookContentResolverTest {
+
+    @TempDir
+    Path tempDir;
+
+    @Test
+    void resolvesColocatedPlaybook() throws IOException {
+        Files.writeString(tempDir.resolve("approval-quorum.playbook.yaml"),
+                "playbook: \"1.0\"\nschema: protocol\nname: quorum-approval\n---\n- log: \"dispatch\"\n");
+        var resolver = new PlaybookContentResolver();
+        var result = resolver.resolve(Map.of("QUORUM_APPROVAL", "approval-quorum"), tempDir);
+        assertThat(result).containsKey("QUORUM_APPROVAL");
+        assertThat(result.get("QUORUM_APPROVAL")).contains("dispatch");
+    }
+
+    @Test
+    void missingPlaybookFileThrows() {
+        var resolver = new PlaybookContentResolver();
+        assertThatThrownBy(() -> resolver.resolve(Map.of("X", "nonexistent"), tempDir))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("nonexistent.playbook.yaml");
+    }
+
+    @Test
+    void emptyPlaybooksMapReturnsEmpty() {
+        var resolver = new PlaybookContentResolver();
+        var result = resolver.resolve(Map.of(), tempDir);
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void nullPlaybooksMapReturnsEmpty() {
+        var resolver = new PlaybookContentResolver();
+        var result = resolver.resolve(null, tempDir);
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void multiplePlaybooksResolved() throws IOException {
+        Files.writeString(tempDir.resolve("alpha.playbook.yaml"),
+                "playbook: \"1.0\"\nschema: protocol\nname: alpha\n---\n- log: \"a\"\n");
+        Files.writeString(tempDir.resolve("beta.playbook.yaml"),
+                "playbook: \"1.0\"\nschema: protocol\nname: beta\n---\n- log: \"b\"\n");
+        var resolver = new PlaybookContentResolver();
+        var result = resolver.resolve(Map.of("PROTO_A", "alpha", "PROTO_B", "beta"), tempDir);
+        assertThat(result).hasSize(2);
+        assertThat(result).containsKeys("PROTO_A", "PROTO_B");
+    }
+
+    @Test
+    void unparseablePlaybookThrows() throws IOException {
+        Files.writeString(tempDir.resolve("bad.playbook.yaml"), "not valid playbook content at all");
+        var resolver = new PlaybookContentResolver();
+        assertThatThrownBy(() -> resolver.resolve(Map.of("X", "bad"), tempDir))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("bad.playbook.yaml");
+    }
+
+    @Test
+    void parseableButInvalidPlaybookThrows() throws IOException {
+        Files.writeString(tempDir.resolve("broken.playbook.yaml"),
+                "playbook: \"1.0\"\nschema: protocol\nname: broken\n---\n- unknown-step-type: \"will fail compilation\"\n");
+        var resolver = new PlaybookContentResolver();
+        assertThatThrownBy(() -> resolver.resolve(Map.of("X", "broken"), tempDir))
+                .hasMessageContaining("broken.playbook.yaml");
+    }
+}

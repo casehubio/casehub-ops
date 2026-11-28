@@ -21,6 +21,9 @@ application scenarios built on the same platform capabilities.
 | 08 | [08-fleet-observability/](08-fleet-observability/) | OPERATE — Health and Recovery | [UC08 SLA Monitoring](../use-cases/UC08-sla-monitoring/) | Health probes, status monitoring, degradation → recovery |
 | 09 | [09-chat-ui/](09-chat-ui/) | DEPLOY — Chat Interface | — | Chat UI deployment with LLM fleet backend |
 | 10 | [10-pool-deployment/](10-pool-deployment/) | DEPLOY — Managed Instance Pool | — | Pool provisioning, scaling, and unhealthy instance replacement |
+| 12 | [12-adhoc-llm-deployer/](12-adhoc-llm-deployer/) | OPERATE — Autonomous Specialist Deployment | — | Autonomous specialist LLM deployment via runtime topology mutation on RAS events |
 | 14 | [14-fault-recovery/](14-fault-recovery/) | OPERATE — Fault Detection and Replacement | — | Fault detection, automatic recovery, and escalation to human review |
+| 15 | [15-governed-interaction/](15-governed-interaction/) | GOVERN — Negotiation Patterns | — | Multi-agent negotiation with built-in NEGOTIATION protocol |
+| 16 | [16-playbook-approval-gate/](16-playbook-approval-gate/) | GOVERN — Custom Governance Patterns | — | Custom governance via playbook-backed protocol — quorum approval gate |
 
 Each level folder contains the topology YAML and a README.md walkthrough.

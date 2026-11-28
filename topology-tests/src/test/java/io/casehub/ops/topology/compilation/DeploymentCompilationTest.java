@@ -756,6 +756,67 @@ class DeploymentCompilationTest extends TopologyTestBase {
     }
 
 
+    // ── Level 16: Playbook Approval Gate ───────────────────────────────
+
+    private static final String LEVEL_16 =
+            "topologies/deployment/16-playbook-approval-gate/16-playbook-approval-gate.yaml";
+
+    @Test
+    void playbookApprovalGate_hasSixNodes() throws IOException {
+        DesiredStateGraph graph = compileSingleGraph(LEVEL_16, DEPLOYMENT_REGISTRY);
+        assertThat(graph.nodes()).hasSize(6);
+    }
+
+    @Test
+    void playbookApprovalGate_allAppsUseUniversalImage() throws IOException {
+        DesiredStateGraph graph = compileSingleGraph(LEVEL_16, DEPLOYMENT_REGISTRY);
+        for (var nodeId : java.util.List.of("platform", "coordinator", "reviewer-1", "reviewer-2", "reviewer-3")) {
+            var spec = extractAppSpec(graph, nodeId);
+            assertThat(spec.image()).as("image for %s", nodeId)
+                    .isEqualTo("casehubio/casehub-runtime:latest");
+        }
+    }
+
+    @Test
+    void playbookApprovalGate_channelHasProtocolPlaybook() throws IOException {
+        DesiredStateGraph graph = compileSingleGraph(LEVEL_16, DEPLOYMENT_REGISTRY);
+        var channelNode = graph.nodes().get(io.casehub.desiredstate.api.NodeId.of("approval-gate"));
+        assertThat(channelNode.spec()).isInstanceOf(io.casehub.ops.api.deployment.ChannelNodeSpec.class);
+        var channelSpec = (io.casehub.ops.api.deployment.ChannelNodeSpec) channelNode.spec();
+        assertThat(channelSpec.protocols()).containsExactly("QUORUM_APPROVAL");
+        assertThat(channelSpec.protocolPlaybooks()).containsEntry("QUORUM_APPROVAL", "approval-quorum");
+    }
+
+    @Test
+    void playbookApprovalGate_playbookContentEmbedded() throws IOException {
+        DesiredStateGraph graph = compileAndResolvePlaybooks(LEVEL_16, DEPLOYMENT_REGISTRY);
+        var channelNode = graph.nodes().get(io.casehub.desiredstate.api.NodeId.of("approval-gate"));
+        var channelSpec = (io.casehub.ops.api.deployment.ChannelNodeSpec) channelNode.spec();
+        assertThat(channelSpec.protocolPlaybookContents()).containsKey("QUORUM_APPROVAL");
+        assertThat(channelSpec.protocolPlaybookContents().get("QUORUM_APPROVAL"))
+                .contains("dispatch-events");
+    }
+
+    @Test
+    void playbookApprovalGate_channelDependsOnAllApps() throws IOException {
+        DesiredStateGraph graph = compileSingleGraph(LEVEL_16, DEPLOYMENT_REGISTRY);
+        assertThat(graph.dependenciesOf(io.casehub.desiredstate.api.NodeId.of("approval-gate")))
+                .containsExactlyInAnyOrder(
+                        io.casehub.desiredstate.api.NodeId.of("coordinator"),
+                        io.casehub.desiredstate.api.NodeId.of("reviewer-1"),
+                        io.casehub.desiredstate.api.NodeId.of("reviewer-2"),
+                        io.casehub.desiredstate.api.NodeId.of("reviewer-3"));
+    }
+
+    @Test
+    void playbookApprovalGate_channelHasPolicyOverrides() throws IOException {
+        DesiredStateGraph graph = compileSingleGraph(LEVEL_16, DEPLOYMENT_REGISTRY);
+        var channelNode = graph.nodes().get(io.casehub.desiredstate.api.NodeId.of("approval-gate"));
+        var channelSpec = (io.casehub.ops.api.deployment.ChannelNodeSpec) channelNode.spec();
+        assertThat(channelSpec.policyOverrides()).containsEntry("approval.quorum", "3");
+        assertThat(channelSpec.policyOverrides()).containsEntry("approval.deadline", "PT4H");
+    }
+
     private CaseHubApplicationSpec extractAppSpec(DesiredStateGraph graph, String nodeId) {
         var node = graph.nodes().get(NodeId.of(nodeId));
         assertThat(node).as("node %s", nodeId).isNotNull();

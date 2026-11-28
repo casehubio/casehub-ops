@@ -42,7 +42,7 @@ The `api` module is a pure-Java library with no runtime dependencies. It defines
 | Class | Node type | Key fields |
 |-------|-----------|------------|
 | `AgentNodeSpec` | `agent` | `agentId`, `name`, `slot`, `provider`, `modelFamily`, `modelVersion`, `capabilities`, `disposition`, `providerConfigs`. `toDescriptor(tenancyId)` converts to `AgentDescriptor`. `withAgentId(newId)` for adaptive topology cloning |
-| `ChannelNodeSpec` | `channel` | channel configuration for qhorus |
+| `ChannelNodeSpec` | `channel` | `name`, `semantic`, `protocols`, `protocolPlaybooks`, `protocolPlaybookContents`, `protocolParticipants`, `policyOverrides`, connectors and rate limits. `withProtocolPlaybookContents(contents)` for compiler enrichment. See Channel Protocols below |
 | `CaseTypeNodeSpec` | `case_type` | `namespace`, `name`, `version`, `title`, `summary`, `definitionFile`, `definitionPayload` |
 | `TrustPolicyNodeSpec` | `trust_policy` | trust routing policy configuration |
 | `EndpointNodeSpec` | `endpoint` | REST/service endpoint configuration |
@@ -50,6 +50,38 @@ The `api` module is a pure-Java library with no runtime dependencies. It defines
 | `PoolNodeSpec` | `pool` | `agentId`, `backend`, `minActive`, `maxActive`, `workingDir`, `workingDirPolicy`, `scaling` (`PoolScalingSpec`), `eviction`. `nodeId()` returns `agentId + "-pool"`. Depends on agent node |
 
 All implement `nodeId()` and `nodeType()`.
+
+### Channel Protocols
+
+Channels support protocol governance via two mechanisms:
+
+**Built-in protocols** — declare protocol names in `protocols` with configuration in `policyOverrides`:
+
+```yaml
+protocols: [NEGOTIATION]
+protocolParticipants: [coordinator, reviewer-1, reviewer-2]
+policyOverrides:
+  negotiation.acceptance: majority
+  negotiation.max-rounds: "3"
+```
+
+See Level 15 (`15-governed-interaction`) for a worked example.
+
+**Playbook-backed protocols** — declare a `protocolPlaybooks` map binding protocol names to colocated playbook files:
+
+```yaml
+protocols: [QUORUM_APPROVAL]
+protocolPlaybooks:
+  QUORUM_APPROVAL: approval-quorum
+protocolParticipants: [coordinator, reviewer-1, reviewer-2, reviewer-3]
+policyOverrides:
+  approval.quorum: "3"
+  approval.deadline: PT4H
+```
+
+The compiler resolves `approval-quorum` to `approval-quorum.playbook.yaml` in the same topology directory, validates it with `PlaybookCompiler`, and embeds the content into `protocolPlaybookContents`. Every key in `protocolPlaybooks` must exist in `protocols`.
+
+See Level 16 (`16-playbook-approval-gate`) for a worked example.
 
 ### Infrastructure Node Specs
 

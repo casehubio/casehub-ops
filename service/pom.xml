@@ -95,6 +95,16 @@
             <groupId>io.casehub</groupId>
             <artifactId>casehub-platform-yaml-core</artifactId>
         </dependency>
+        <dependency>
+            <groupId>io.casehub</groupId>
+            <artifactId>casehub-platform-playbook-compiler</artifactId>
+            <version>${casehub.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.casehub</groupId>
+            <artifactId>casehub-platform-yaml-step-runtime</artifactId>
+            <version>${casehub.version}</version>
+        </dependency>
 
         <!-- Ops domain modules -->
         <dependency>

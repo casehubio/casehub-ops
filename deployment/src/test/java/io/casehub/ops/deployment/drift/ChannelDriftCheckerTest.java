@@ -78,7 +78,7 @@ class ChannelDriftCheckerTest {
 
         var spec = new ChannelNodeSpec("dev/work", null, ChannelSemantic.APPEND,
                 null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null);
+                null, null, null, null, null);
 
         // Found under tenant-1
         assertEquals(NodeStatus.PRESENT, checker.check(spec, "tenant-1"));
@@ -99,7 +99,7 @@ class ChannelDriftCheckerTest {
 
         var spec = new ChannelNodeSpec("dev/work", "desc", ChannelSemantic.APPEND,
                 Set.of(MessageType.COMMAND), Set.of(), null, null, null, null, null, null, null, null, null,
-                null, null, null);
+                null, null, null, null, null);
 
         assertEquals(NodeStatus.PRESENT, checker.check(spec, TENANCY_ID));
     }
@@ -108,7 +108,7 @@ class ChannelDriftCheckerTest {
     void channelAbsent() {
         var spec = new ChannelNodeSpec("dev/work", "desc", ChannelSemantic.APPEND,
                 Set.of(MessageType.COMMAND), Set.of(), null, null, null, null, null, null, null, null, null,
-                null, null, null);
+                null, null, null, null, null);
 
         assertEquals(NodeStatus.ABSENT, checker.check(spec, TENANCY_ID));
     }
@@ -125,7 +125,7 @@ class ChannelDriftCheckerTest {
 
         var spec = new ChannelNodeSpec("dev/work", "desc", ChannelSemantic.APPEND,
                 Set.of(MessageType.EVENT), Set.of(), null, null, null, null, null, null, null, null, null,
-                null, null, null);
+                null, null, null, null, null);
 
         assertEquals(NodeStatus.DRIFTED, checker.check(spec, TENANCY_ID));
     }
@@ -142,7 +142,7 @@ class ChannelDriftCheckerTest {
 
         var spec = new ChannelNodeSpec("dev/work", "desc", ChannelSemantic.APPEND,
                 null, null, null, null, null, 200, null, null, null, null, null,
-                null, null, null);
+                null, null, null, null, null);
 
         assertEquals(NodeStatus.DRIFTED, checker.check(spec, TENANCY_ID));
     }
@@ -174,7 +174,7 @@ class ChannelDriftCheckerTest {
         var spec = new ChannelNodeSpec("dev/work", "Work channel", ChannelSemantic.APPEND,
                 Set.of(MessageType.COMMAND), null, "agent-1,agent-2", "admin-1", "contrib-1,contrib-2",
                 100, 10, null, null, null, null,
-                null, null, null);
+                null, null, null, null, null);
 
         assertEquals(NodeStatus.PRESENT, checker.check(spec, TENANCY_ID));
     }
@@ -190,7 +190,7 @@ class ChannelDriftCheckerTest {
 
         var spec = new ChannelNodeSpec("dev/work", "New description", ChannelSemantic.APPEND,
                 null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null);
+                null, null, null, null, null);
 
         assertEquals(NodeStatus.DRIFTED, checker.check(spec, TENANCY_ID));
     }
@@ -206,7 +206,7 @@ class ChannelDriftCheckerTest {
 
         var spec = new ChannelNodeSpec("dev/work", null, ChannelSemantic.APPEND,
                 null, null, "alice,bob", null, null, null, null, null, null, null, null,
-                null, null, null);
+                null, null, null, null, null);
 
         assertEquals(NodeStatus.PRESENT, checker.check(spec, TENANCY_ID));
     }
@@ -222,7 +222,7 @@ class ChannelDriftCheckerTest {
 
         var spec = new ChannelNodeSpec("dev/work", null, ChannelSemantic.APPEND,
                 null, null, "alice,bob", null, null, null, null, null, null, null, null,
-                null, null, null);
+                null, null, null, null, null);
 
         assertEquals(NodeStatus.DRIFTED, checker.check(spec, TENANCY_ID));
     }
@@ -238,7 +238,7 @@ class ChannelDriftCheckerTest {
 
         var spec = new ChannelNodeSpec("dev/work", null, ChannelSemantic.APPEND,
                 null, null, null, "admin-new", null, null, null, null, null, null, null,
-                null, null, null);
+                null, null, null, null, null);
 
         assertEquals(NodeStatus.DRIFTED, checker.check(spec, TENANCY_ID));
     }
@@ -254,7 +254,7 @@ class ChannelDriftCheckerTest {
 
         var spec = new ChannelNodeSpec("dev/work", null, ChannelSemantic.APPEND,
                 null, null, null, null, "contrib-new", null, null, null, null, null, null,
-                null, null, null);
+                null, null, null, null, null);
 
         assertEquals(NodeStatus.DRIFTED, checker.check(spec, TENANCY_ID));
     }
@@ -274,7 +274,7 @@ class ChannelDriftCheckerTest {
 
         var spec = new ChannelNodeSpec("dev/work", null, ChannelSemantic.APPEND,
                 null, null, null, null, null, null, null, "slack", "C12345", "slack", "#general",
-                null, null, null);
+                null, null, null, null, null);
 
         assertEquals(NodeStatus.PRESENT, checker.check(spec, TENANCY_ID));
     }
@@ -294,7 +294,7 @@ class ChannelDriftCheckerTest {
 
         var spec = new ChannelNodeSpec("dev/work", null, ChannelSemantic.APPEND,
                 null, null, null, null, null, null, null, "slack", "C12345", "slack", "#new-channel",
-                null, null, null);
+                null, null, null, null, null);
 
         assertEquals(NodeStatus.DRIFTED, checker.check(spec, TENANCY_ID));
     }
@@ -310,7 +310,7 @@ class ChannelDriftCheckerTest {
 
         var spec = new ChannelNodeSpec("dev/work", null, ChannelSemantic.APPEND,
                 null, null, null, null, null, null, null, "slack", "C12345", "slack", "#general",
-                null, null, null);
+                null, null, null, null, null);
 
         assertEquals(NodeStatus.DRIFTED, checker.check(spec, TENANCY_ID));
     }
@@ -331,7 +331,7 @@ class ChannelDriftCheckerTest {
         // Spec has no binding fields (all null)
         var spec = new ChannelNodeSpec("dev/work", null, ChannelSemantic.APPEND,
                 null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null);
+                null, null, null, null, null);
 
         assertEquals(NodeStatus.DRIFTED, checker.check(spec, TENANCY_ID));
     }
@@ -347,7 +347,7 @@ class ChannelDriftCheckerTest {
 
         var spec = new ChannelNodeSpec("dev/work", null, ChannelSemantic.APPEND,
                 null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null);
+                null, null, null, null, null);
 
         assertEquals(NodeStatus.PRESENT, checker.check(spec, TENANCY_ID));
     }
@@ -363,7 +363,7 @@ class ChannelDriftCheckerTest {
 
         var spec = new ChannelNodeSpec("proto-ch", null, ChannelSemantic.APPEND,
                                        null, null, null, null, null, null, null, null, null, null, null,
-                                       List.of("NEGOTIATION"), null, null);
+                                       List.of("NEGOTIATION"), null, null, null, null);
 
         assertEquals(NodeStatus.DRIFTED, checker.check(spec, TENANCY_ID));
     }
@@ -379,7 +379,7 @@ class ChannelDriftCheckerTest {
 
         var spec = new ChannelNodeSpec("proto-ch", null, ChannelSemantic.APPEND,
                                        null, null, null, null, null, null, null, null, null, null, null,
-                                       List.of("NEGOTIATION"), null, null);
+                                       List.of("NEGOTIATION"), null, null, null, null);
 
         assertEquals(NodeStatus.PRESENT, checker.check(spec, TENANCY_ID));
     }
@@ -395,7 +395,7 @@ class ChannelDriftCheckerTest {
 
         var spec = new ChannelNodeSpec("proto-ch", null, ChannelSemantic.APPEND,
                                        null, null, null, null, null, null, null, null, null, null, null,
-                                       null, List.of("agent-a", "agent-b"), null);
+                                       null, null, null, List.of("agent-a", "agent-b"), null);
 
         assertEquals(NodeStatus.DRIFTED, checker.check(spec, TENANCY_ID));
     }
@@ -411,7 +411,7 @@ class ChannelDriftCheckerTest {
 
         var spec = new ChannelNodeSpec("policy-ch", null, ChannelSemantic.APPEND,
                                        null, null, null, null, null, null, null, null, null, null, null,
-                                       null, null, Map.of("negotiation.acceptance", "majority"));
+                                       null, null, null, null, Map.of("negotiation.acceptance", "majority"));
 
         assertEquals(NodeStatus.DRIFTED, checker.check(spec, TENANCY_ID));
     }
@@ -427,7 +427,7 @@ class ChannelDriftCheckerTest {
 
         var spec = new ChannelNodeSpec("policy-ch", null, ChannelSemantic.APPEND,
                                        null, null, null, null, null, null, null, null, null, null, null,
-                                       null, null, Map.of("negotiation.acceptance", "majority"));
+                                       null, null, null, null, Map.of("negotiation.acceptance", "majority"));
 
         assertEquals(NodeStatus.DRIFTED, checker.check(spec, TENANCY_ID));
     }
@@ -443,7 +443,7 @@ class ChannelDriftCheckerTest {
 
         var spec = new ChannelNodeSpec("policy-ch", null, ChannelSemantic.APPEND,
                                        null, null, null, null, null, null, null, null, null, null, null,
-                                       null, null, Map.of("negotiation.acceptance", "majority"));
+                                       null, null, null, null, Map.of("negotiation.acceptance", "majority"));
 
         assertEquals(NodeStatus.PRESENT, checker.check(spec, TENANCY_ID));
     }

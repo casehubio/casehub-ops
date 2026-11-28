@@ -923,6 +923,45 @@ Nine-dimension operational model — a long-lived case with typed operational fa
 
 ---
 
+### Chapter 7 — Governed Channel Interaction
+
+**Layers involved:** L1 (API), L2 (Deployment), Topology Tests
+**Issues:** #201 (epic), #202 (playbook protocol topology)
+**Design refs:** `docs/specs/issue-202-playbook-protocol-topology/decisions.md`
+**Status:** 🔲 In progress (API, compilation, tutorial, docs complete; transport+drift gated on qhorus#528)
+
+#### What it adds
+
+**Before:** Channels transported messages but governance was external — protocols existed only as runtime concepts in qhorus with no topology-level declaration.
+**After:** Channel governance is declared in topology YAML and enforced at compile time. Two mechanisms:
+
+1. **Built-in protocols** (Level 15) — `protocols: [NEGOTIATION]` with `policyOverrides` for acceptance criteria and round limits. Agents on a channel follow the declared protocol.
+2. **Playbook-backed protocols** (Level 16) — `protocolPlaybooks: {QUORUM_APPROVAL: approval-quorum}` binds a protocol to a colocated `.playbook.yaml` file. The compiler validates the playbook with `PlaybookCompiler` and embeds its content in `ChannelNodeSpec.protocolPlaybookContents`.
+
+The architectural framing: playbook-backed protocols are the governance layer for multi-agent deliberation. Channels provide shared conversational context; playbooks provide facilitation (turn-taking, convergence, deadlines, role assignment).
+
+#### Key types
+
+| Type | Purpose |
+|------|---------|
+| `ChannelNodeSpec.protocolPlaybooks` | Map\<String, String\>: protocol name → playbook filename |
+| `ChannelNodeSpec.protocolPlaybookContents` | Map\<String, String\>: protocol name → embedded YAML (compiler-populated) |
+| `ChannelNodeSpec.withProtocolPlaybookContents()` | Creates enriched copy with resolved content |
+| `PlaybookContentResolver` | Reads and validates colocated `*.playbook.yaml` files |
+
+#### Tutorial progression
+
+| Level | Concept | Protocol mechanism |
+|-------|---------|-------------------|
+| 15 | Built-in protocol declaration | `protocols: [NEGOTIATION]` with policyOverrides |
+| 16 | Custom playbook-backed protocol | `protocolPlaybooks` binding to colocated playbook file |
+
+#### Remaining work
+
+Phase 3 (transport + drift): `ChannelProvisionHandler` transport of `protocolPlaybookContents` to qhorus and content-hash drift detection. Gated on qhorus#528 (playbook-executor bridge).
+
+---
+
 ## §10 Architectural Decisions
 
 Sparse — most decisions are documented inline in the layer entries above. Cross-cutting decisions only:

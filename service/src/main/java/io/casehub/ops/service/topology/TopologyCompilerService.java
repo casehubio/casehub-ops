@@ -87,16 +87,7 @@ public class TopologyCompilerService {
                 io.casehub.ops.api.infra.InfraNodeSpec.class);
 
         try {
-            List<Path> yamlFiles;
-            try (Stream<Path> files = Files.list(dir)) {
-                yamlFiles = files.filter(p -> {
-                                     String name = p.getFileName().toString().toLowerCase();
-                                     return name.endsWith(".yaml") || name.endsWith(".yml");
-                                 })
-                                 .filter(p -> !p.getFileName().toString().startsWith("topology-metadata"))
-                                 .filter(p -> !p.getFileName().toString().equals("playbook.yaml"))
-                                 .sorted().toList();
-            }
+            List<Path> yamlFiles = selectTopologyFiles(dir);
 
             if (yamlFiles.isEmpty()) {
                 throw new IllegalArgumentException("No topology YAML files in: " + topologyName);
@@ -113,12 +104,52 @@ public class TopologyCompilerService {
                 }
             }
 
-            return GRAPH_FACTORY.of(allNodes, allDeps);
+            var resolvedNodes = resolvePlaybookContents(allNodes, dir);
+            return GRAPH_FACTORY.of(resolvedNodes, allDeps);
         } catch (IOException e) {
             throw new IllegalStateException("Failed to compile topology: " + topologyName, e);
         }
     }
 
+    private List<io.casehub.desiredstate.api.DesiredNode> resolvePlaybookContents(
+            List<io.casehub.desiredstate.api.DesiredNode> nodes, Path topologyDir) {
+        var resolver = new PlaybookContentResolver();
+        var result = new ArrayList<io.casehub.desiredstate.api.DesiredNode>(nodes.size());
+        for (var node : nodes) {
+            if (node.spec() instanceof io.casehub.ops.api.deployment.ChannelNodeSpec channelSpec
+                    && channelSpec.protocolPlaybooks() != null
+                    && !channelSpec.protocolPlaybooks().isEmpty()) {
+                var contents = resolver.resolve(channelSpec.protocolPlaybooks(), topologyDir);
+                var enriched = channelSpec.withProtocolPlaybookContents(contents);
+                result.add(new io.casehub.desiredstate.api.DesiredNode(
+                        node.id(), enriched, node.humanGating(), node.hooks(), node.targetStatus()));
+            } else {
+                result.add(node);
+            }
+        }
+        return result;
+    }
+
+
+    @SuppressWarnings("unchecked")
+    static List<Path> selectTopologyFiles(Path dir) throws IOException {
+        List<Path> result = new ArrayList<>();
+        try (Stream<Path> files = Files.list(dir)) {
+            for (Path p : files.filter(p -> {
+                String name = p.getFileName().toString().toLowerCase();
+                return name.endsWith(".yaml") || name.endsWith(".yml");
+            }).sorted().toList()) {
+                try {
+                    Map<String, Object> root = YAML_MAPPER.readValue(p.toFile(), Map.class);
+                    if (root != null && root.containsKey("desiredState")) {
+                        result.add(p);
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        return result;
+    }
 
     public String deploy(String tenancyId, String topologiesBasePath, String topologyName) {
         DesiredStateGraph composedGraph = compileTopologyFromPath(topologiesBasePath, topologyName);

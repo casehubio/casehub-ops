@@ -138,7 +138,7 @@ class ApprovalLifecycleIntegrationTest {
     void autoApprove_lowRiskNodeProvisionsDirect() {
         var spec = new ChannelNodeSpec("dev/work", "desc", ChannelSemantic.APPEND,
                 Set.of(MessageType.COMMAND), Set.of(), null, null, null, null, null, null, null, null, null,
-                null, null, null);
+                null, null, null, null, null);
         var node = new DesiredNode(NodeId.of("ch-1"), spec, io.casehub.desiredstate.api.HumanGating.NONE);
         var context = new ProvisionContext("tenant-1", emptyGraph);
 

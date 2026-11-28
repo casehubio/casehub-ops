@@ -119,7 +119,7 @@ class DeploymentNodeProvisionerTest {
     void dispatchesChannelToHandler() {
         var spec = new ChannelNodeSpec("dev/work", "desc", ChannelSemantic.APPEND,
                 Set.of(MessageType.COMMAND), Set.of(), null, null, null, null, null, null, null, null, null,
-                null, null, null);
+                null, null, null, null, null);
         var node = new DesiredNode(NodeId.of("ch1"), spec, io.casehub.desiredstate.api.HumanGating.NONE);
         var context = new ProvisionContext("tenant-1", emptyGraph);
 
@@ -156,7 +156,7 @@ class DeploymentNodeProvisionerTest {
     void deprovisionRemovesSpecHash() {
         var spec = new ChannelNodeSpec("dev/work", "desc", ChannelSemantic.APPEND,
                 null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null);
+                null, null, null, null, null);
         var node = new DesiredNode(NodeId.of("ch1"), spec, io.casehub.desiredstate.api.HumanGating.NONE);
         provisioner.provision(node, new ProvisionContext("tenant-1", emptyGraph));
         assertThat(specHashStore.hasDrifted(NodeId.of("ch1"), spec)).isFalse();
@@ -195,7 +195,7 @@ class DeploymentNodeProvisionerTest {
     void lowRiskNodeProvisionsDirect() {
         var spec = new ChannelNodeSpec("dev/work", "desc", ChannelSemantic.APPEND,
                 null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null);
+                null, null, null, null, null);
         var node = new DesiredNode(NodeId.of("ch-1"), spec, io.casehub.desiredstate.api.HumanGating.NONE);
         var context = new ProvisionContext("tenant-1", emptyGraph);
 

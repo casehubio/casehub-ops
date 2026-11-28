@@ -1,0 +1,85 @@
+# Level 16: Playbook Approval Gate
+# Methodology step: GOVERN — Custom Governance Patterns
+# Prerequisites: Level 15
+# See README.md for walkthrough
+
+desiredState:
+  namespace: casehub
+  name: playbook-approval-gate
+
+nodes:
+  platform:
+    type: casehub_application
+    spec:
+      applicationId: platform
+      image: casehubio/casehub-runtime:latest
+      deploymentTarget: claudony
+      replicas: 1
+      config:
+        role: platform
+
+  coordinator:
+    type: casehub_application
+    dependsOn: [platform]
+    spec:
+      applicationId: coordinator
+      image: casehubio/casehub-runtime:latest
+      deploymentTarget: claudony
+      replicas: 1
+      config:
+        role: coordinator
+        llm.capability: deep
+        llm.role: facilitator
+
+  reviewer-1:
+    type: casehub_application
+    dependsOn: [coordinator]
+    spec:
+      applicationId: reviewer-1
+      image: casehubio/casehub-runtime:latest
+      deploymentTarget: claudony
+      replicas: 1
+      config:
+        role: reviewer
+        llm.capability: deep
+        llm.role: reviewer
+
+  reviewer-2:
+    type: casehub_application
+    dependsOn: [coordinator]
+    spec:
+      applicationId: reviewer-2
+      image: casehubio/casehub-runtime:latest
+      deploymentTarget: claudony
+      replicas: 1
+      config:
+        role: reviewer
+        llm.capability: deep
+        llm.role: reviewer
+
+  reviewer-3:
+    type: casehub_application
+    dependsOn: [coordinator]
+    spec:
+      applicationId: reviewer-3
+      image: casehubio/casehub-runtime:latest
+      deploymentTarget: claudony
+      replicas: 1
+      config:
+        role: reviewer
+        llm.capability: deep
+        llm.role: reviewer
+
+  approval-gate:
+    type: channel
+    dependsOn: [coordinator, reviewer-1, reviewer-2, reviewer-3]
+    spec:
+      name: approval-gate
+      semantic: APPEND
+      protocols: [QUORUM_APPROVAL]
+      protocolPlaybooks:
+        QUORUM_APPROVAL: approval-quorum
+      protocolParticipants: [coordinator, reviewer-1, reviewer-2, reviewer-3]
+      policyOverrides:
+        approval.quorum: "3"
+        approval.deadline: PT4H

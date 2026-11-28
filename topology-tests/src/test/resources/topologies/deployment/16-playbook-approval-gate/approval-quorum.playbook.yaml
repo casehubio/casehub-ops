@@ -1,0 +1,20 @@
+playbook: "1.0"
+schema: protocol
+name: quorum-approval
+---
+- match:
+    from: dispatch-events
+    cases:
+      - when: message.type == 'APPROVAL'
+        block:
+          - log: "Approval received from ${message.sender}"
+      - when: message.type == 'REJECTION'
+        block:
+          - log: "Rejection received from ${message.sender}"
+          - advisory:
+              severity: WARNING
+              message: "Reviewer ${message.sender} rejected"
+              action: ESCALATE
+      - default:
+        block:
+          - log: "Unexpected message type: ${message.type}"
