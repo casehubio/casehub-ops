@@ -1,0 +1,20 @@
+goal: web-server
+description: "Web server instance running and healthy"
+requires:
+  - vpc
+for-each: ${config.web-servers}
+satisfied-when:
+  - health-check:
+      url: http://${each.ip}:8080/health
+achieve:
+  - when: ${each.provider} == 'aws'
+    terraform-apply:
+      type: aws_instance
+      spec:
+        ami: ${each.ami}
+        instance_type: ${each.instance_type}
+  - when: ${each.provider} == 'azure'
+    terraform-apply:
+      type: azurerm_linux_virtual_machine
+      spec:
+        size: ${each.size}

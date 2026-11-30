@@ -1,0 +1,15 @@
+goal: database
+description: "Managed database cluster available and accepting connections"
+requires:
+  - vpc
+satisfied-when:
+  - health-check:
+      url: jdbc:postgresql://${config.db-host}:5432/casehub
+      timeout: 5s
+achieve:
+  - terraform-apply:
+      type: aws_rds_cluster
+      spec:
+        engine: aurora-postgresql
+        engine_version: "16.4"
+        database_name: casehub
