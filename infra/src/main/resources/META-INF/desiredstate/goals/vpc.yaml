@@ -1,11 +1,15 @@
-goal: vpc
-description: "AWS VPC with private subnets available"
-provides:
-  - "network:vpc"
+playbook: "1.0"
+schema: ops-infra
+---
+#@goal(vpc)
+#@description("AWS VPC with private subnets available")
+#@provides(network:vpc)
+
 satisfied-when:
   - terraform-state:
       type: aws_vpc
       id: main-vpc
+
 achieve:
   - terraform-apply:
       type: aws_vpc

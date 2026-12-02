@@ -1,11 +1,16 @@
-goal: web-server
-description: "Web server instance running and healthy"
-requires:
-  - vpc
+playbook: "1.0"
+schema: ops-infra
+---
+#@goal(web-server)
+#@description("Web server instance running and healthy")
+#@requires(vpc)
+
 for-each: ${config.web-servers}
+
 satisfied-when:
   - health-check:
       url: http://${each.ip}:8080/health
+
 achieve:
   - when: ${each.provider} == 'aws'
     terraform-apply:
