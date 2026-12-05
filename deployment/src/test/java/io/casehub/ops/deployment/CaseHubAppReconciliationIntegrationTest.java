@@ -1,6 +1,9 @@
 package io.casehub.ops.deployment;
 
-import io.casehub.desiredstate.api.CompilationResult;
+import io.casehub.desiredstate.api.Dependency;
+import io.casehub.desiredstate.api.DesiredNode;
+import io.casehub.desiredstate.api.DesiredStateGraph;
+import io.casehub.desiredstate.api.HumanGating;
 import io.casehub.desiredstate.api.NodeId;
 import io.casehub.desiredstate.api.NodeStatus;
 import io.casehub.desiredstate.api.ProvisionContext;
@@ -19,6 +22,7 @@ import io.casehub.ops.testing.StubDeploymentTarget;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -27,14 +31,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CaseHubAppReconciliationIntegrationTest {
 
     private StubDeploymentTarget deployTarget;
-    private DeploymentGoalCompiler compiler;
+    private DefaultDesiredStateGraphFactory compileFactory;
     private DeploymentActualStateAdapter adapter;
     private SpecHashStore specHashStore;
 
     @BeforeEach
     void setUp() {
         deployTarget = new StubDeploymentTarget();
-        compiler = new DeploymentGoalCompiler();
+        compileFactory = new DefaultDesiredStateGraphFactory();
         specHashStore = new SpecHashStore();
         var driftChecker = new CaseHubAppDriftChecker(deployTarget, new InstanceIdStore());
         adapter = new DeploymentActualStateAdapter(List.of(driftChecker), specHashStore);
@@ -54,7 +58,7 @@ class CaseHubAppReconciliationIntegrationTest {
             List.of());
 
         var factory = new DefaultDesiredStateGraphFactory();
-        var graph = ((CompilationResult.SingleGraph) compiler.compile(goals, factory)).graph();
+        var graph = compileGoals(goals, factory);
 
         assertThat(graph.nodes()).hasSize(1);
         assertThat(graph.nodes().values().iterator().next().spec())
@@ -92,7 +96,7 @@ class CaseHubAppReconciliationIntegrationTest {
             List.of());
 
         var factory = new DefaultDesiredStateGraphFactory();
-        var graph = ((CompilationResult.SingleGraph) compiler.compile(goals, factory)).graph();
+        var graph = compileGoals(goals, factory);
 
         assertThat(graph.nodes()).hasSize(2);
         assertThat(graph.dependencies()).hasSize(1);
@@ -114,7 +118,7 @@ class CaseHubAppReconciliationIntegrationTest {
             List.of());
 
         var factory = new DefaultDesiredStateGraphFactory();
-        var graph = ((CompilationResult.SingleGraph) compiler.compile(goals, factory)).graph();
+        var graph = compileGoals(goals, factory);
 
         var handler = new CaseHubAppProvisionHandler(
             new PrebuiltImagePipeline(), deployTarget, new io.casehub.ops.deployment.InstanceIdStore(), null);
@@ -131,5 +135,38 @@ class CaseHubAppReconciliationIntegrationTest {
         var plan = planner.plan(graph, actualState);
         assertThat(plan.flatAdditions()).isEmpty();
         assertThat(plan.flatRemovals()).isEmpty();
+    }
+
+    private static DesiredStateGraph compileGoals(
+            DeploymentGoals goals, io.casehub.desiredstate.api.DesiredStateGraphFactory factory) {
+        List<DesiredNode> nodes = new ArrayList<>();
+        List<Dependency> deps = new ArrayList<>();
+        addEntries(goals.agents(), nodes, deps);
+        addEntries(goals.channels(), nodes, deps);
+        addEntries(goals.caseTypes(), nodes, deps);
+        addEntries(goals.trust(), nodes, deps);
+        addEntries(goals.endpoints(), nodes, deps);
+        addEntries(goals.detections(), nodes, deps);
+        addEntries(goals.applications(), nodes, deps);
+        for (var entry : goals.pools()) {
+            var spec = entry.spec();
+            nodes.add(new DesiredNode(NodeId.of(spec.nodeId()), spec, HumanGating.NONE));
+            deps.add(new Dependency(NodeId.of(spec.nodeId()), NodeId.of(spec.applicationId())));
+            for (String dep : entry.dependsOn()) {
+                deps.add(new Dependency(NodeId.of(spec.nodeId()), NodeId.of(dep)));
+            }
+        }
+        return factory.of(nodes, deps);
+    }
+
+    private static <S extends io.casehub.ops.api.deployment.DeploymentNodeSpec> void addEntries(
+            List<GoalEntry<S>> entries, List<DesiredNode> nodes, List<Dependency> deps) {
+        for (var entry : entries) {
+            var spec = entry.spec();
+            nodes.add(new DesiredNode(NodeId.of(spec.nodeId()), spec, HumanGating.NONE));
+            for (String dep : entry.dependsOn()) {
+                deps.add(new Dependency(NodeId.of(spec.nodeId()), NodeId.of(dep)));
+            }
+        }
     }
 }

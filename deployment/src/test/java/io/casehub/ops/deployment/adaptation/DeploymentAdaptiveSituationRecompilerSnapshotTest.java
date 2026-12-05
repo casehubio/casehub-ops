@@ -9,7 +9,10 @@ import io.casehub.ops.api.deployment.PatternTrigger;
 import io.casehub.ops.api.deployment.AgentNodeSpec;
 import io.casehub.ops.api.deployment.DeploymentGoals;
 import io.casehub.ops.api.deployment.GoalEntry;
-import io.casehub.ops.deployment.DeploymentGoalCompiler;
+import io.casehub.desiredstate.api.DesiredNode;
+import io.casehub.desiredstate.api.DesiredStateGraph;
+import io.casehub.desiredstate.api.HumanGating;
+import io.casehub.desiredstate.api.NodeId;
 import io.casehub.ras.api.ActiveSituation;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,14 +29,11 @@ class DeploymentAdaptiveSituationRecompilerSnapshotTest {
 
     private final DesiredStateGraphFactory factory = new DefaultDesiredStateGraphFactory();
     private final ObjectMapper mapper = new ObjectMapper();
-    private final DeploymentGoalCompiler compiler = new DeploymentGoalCompiler();
-
     private DeploymentAdaptiveSituationRecompiler recompiler;
 
     @BeforeEach
     void setUp() throws Exception {
         recompiler = new DeploymentAdaptiveSituationRecompiler();
-        setField(recompiler, "compiler", compiler);
         setField(recompiler, "mapper", mapper);
         setField(recompiler, "meterRegistry", new SimpleMeterRegistry());
     }
@@ -65,8 +65,7 @@ class DeploymentAdaptiveSituationRecompilerSnapshotTest {
     void snapshotReflectsTrackedSituationAfterRecompile() {
         registerTenantWithScaleRule("tenant-1");
 
-        var desired = compiler.compile(goalsWithScaleRule(), factory);
-        var graph = ((io.casehub.desiredstate.api.CompilationResult.SingleGraph) desired).graph();
+        var graph = compileGoals(goalsWithScaleRule());
         var situation = new ActiveSituation("volatility-spike", "key1", "tenant-1",
                 0.85, Map.of(), Instant.now(), Instant.now(), 1);
 
@@ -83,7 +82,16 @@ class DeploymentAdaptiveSituationRecompilerSnapshotTest {
     }
 
     private void registerTenantWithScaleRule(String tenancyId) {
-        recompiler.register(tenancyId, goalsWithScaleRule(), Map.of(), factory);
+        var goals = goalsWithScaleRule();
+        recompiler.register(tenancyId, compileGoals(goals), goals.adaptations(), Map.of(), factory);
+    }
+
+    private DesiredStateGraph compileGoals(DeploymentGoals goals) {
+        var nodes = new java.util.ArrayList<DesiredNode>();
+        for (var entry : goals.agents()) {
+            nodes.add(new DesiredNode(NodeId.of(entry.spec().nodeId()), entry.spec(), HumanGating.NONE));
+        }
+        return factory.of(nodes, List.of());
     }
 
     private DeploymentGoals goalsWithScaleRule() {

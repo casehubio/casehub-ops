@@ -7,8 +7,12 @@ import io.casehub.desiredstate.api.DesiredStateGraph;
 import io.casehub.desiredstate.api.DesiredStateGraphFactory;
 import io.casehub.desiredstate.api.NodeId;
 import io.casehub.desiredstate.runtime.DefaultDesiredStateGraphFactory;
+import io.casehub.desiredstate.api.Dependency;
+import io.casehub.desiredstate.api.DesiredNode;
+import io.casehub.desiredstate.api.HumanGating;
 import io.casehub.ops.api.deployment.DeploymentGoals;
-import io.casehub.ops.deployment.DeploymentGoalCompiler;
+import io.casehub.ops.api.deployment.DeploymentNodeSpec;
+import io.casehub.ops.api.deployment.GoalEntry;
 import io.casehub.ops.deployment.DeploymentGoalLoader;
 import io.casehub.ras.api.ActiveSituation;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,20 +30,19 @@ class AdaptiveSituationRecompilerIntegrationTest {
     private final ActualState emptyActual = new ActualState(Map.of());
 
     private DeploymentAdaptiveSituationRecompiler recompiler;
-    private DeploymentGoalCompiler compiler;
     private DeploymentGoals goals;
+    private DesiredStateGraph baseGraph;
 
     @BeforeEach
     void setUp() {
-        compiler = new DeploymentGoalCompiler();
         recompiler = new DeploymentAdaptiveSituationRecompiler();
-        recompiler.compiler = compiler;
         recompiler.mapper = new ObjectMapper();
 
         var loader = new DeploymentGoalLoader();
         goals = loader.load("test-fsitrading-deployment.yaml");
+        baseGraph = compileDeploymentGoals(goals, graphFactory);
 
-        recompiler.register("t1", goals,
+        recompiler.register("t1", baseGraph, goals.adaptations(),
                 Map.of("fsitrading.volatility-spike", Duration.ofMinutes(30),
                         "fsitrading.market-anomaly", Duration.ofMinutes(15),
                         "fsitrading.active-breach", Duration.ofHours(2)),
@@ -104,8 +107,43 @@ class AdaptiveSituationRecompilerIntegrationTest {
     }
 
     private DesiredStateGraph compileBase() {
-        var result = compiler.compile(goals, graphFactory);
-        return ((CompilationResult.SingleGraph) result).graph();
+        return baseGraph;
+    }
+
+    private static DesiredStateGraph compileDeploymentGoals(DeploymentGoals goals, DesiredStateGraphFactory factory) {
+        var nodes = new java.util.ArrayList<DesiredNode>();
+        var deps = new java.util.ArrayList<Dependency>();
+        addEntries(goals.agents(), nodes, deps);
+        addEntries(goals.channels(), nodes, deps);
+        addEntries(goals.caseTypes(), nodes, deps);
+        addEntries(goals.trust(), nodes, deps);
+        addEntries(goals.endpoints(), nodes, deps);
+        addEntries(goals.detections(), nodes, deps);
+        addEntries(goals.applications(), nodes, deps);
+        for (var entry : goals.pools()) {
+            nodes.add(new DesiredNode(NodeId.of(entry.spec().nodeId()), entry.spec(), HumanGating.NONE));
+            deps.add(new Dependency(NodeId.of(entry.spec().nodeId()), NodeId.of(entry.spec().applicationId())));
+            if (entry.dependsOn() != null) {
+                for (String dep : entry.dependsOn()) {
+                    deps.add(new Dependency(NodeId.of(entry.spec().nodeId()), NodeId.of(dep)));
+                }
+            }
+        }
+        return factory.of(nodes, deps);
+    }
+
+    private static <S extends DeploymentNodeSpec> void addEntries(
+            java.util.List<GoalEntry<S>> entries,
+            java.util.ArrayList<DesiredNode> nodes,
+            java.util.ArrayList<Dependency> deps) {
+        for (var entry : entries) {
+            nodes.add(new DesiredNode(NodeId.of(entry.spec().nodeId()), entry.spec(), HumanGating.NONE));
+            if (entry.dependsOn() != null) {
+                for (String dep : entry.dependsOn()) {
+                    deps.add(new Dependency(NodeId.of(entry.spec().nodeId()), NodeId.of(dep)));
+                }
+            }
+        }
     }
 
     private static ActiveSituation activeSituation(String situationId, double confidence) {

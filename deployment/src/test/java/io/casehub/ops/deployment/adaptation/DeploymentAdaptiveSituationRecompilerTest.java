@@ -14,7 +14,6 @@ import io.casehub.ops.api.deployment.DeploymentGoals;
 import io.casehub.ops.api.deployment.GoalEntry;
 import io.casehub.ops.api.deployment.PatternTrigger;
 import io.casehub.ops.api.deployment.TrustPolicyNodeSpec;
-import io.casehub.ops.deployment.DeploymentGoalCompiler;
 import io.casehub.ras.api.ActiveSituation;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,7 +30,6 @@ class DeploymentAdaptiveSituationRecompilerTest {
 
     private final DesiredStateGraphFactory graphFactory = new DefaultDesiredStateGraphFactory();
     private final ObjectMapper mapper = new ObjectMapper();
-    private final DeploymentGoalCompiler compiler = new DeploymentGoalCompiler();
     private final ActualState emptyActual = new ActualState(Map.of());
 
     private SimpleMeterRegistry meterRegistry;
@@ -43,7 +41,6 @@ class DeploymentAdaptiveSituationRecompilerTest {
     void setUp() {
         meterRegistry = new SimpleMeterRegistry();
         recompiler = new DeploymentAdaptiveSituationRecompiler();
-        recompiler.compiler = compiler;
         recompiler.mapper = mapper;
         recompiler.meterRegistry = meterRegistry;
 
@@ -68,7 +65,7 @@ class DeploymentAdaptiveSituationRecompilerTest {
             List.of(),
             List.of(scaleRule, updateRule));
 
-        baseGraph = extractGraph(compiler.compile(goalsWithAdaptations, graphFactory));
+        baseGraph = compileDeploymentGoals(goalsWithAdaptations, graphFactory);
     }
 
     @Test
@@ -84,7 +81,7 @@ class DeploymentAdaptiveSituationRecompilerTest {
 
     @Test
     void recompileReturnsEmptyForUnrelatedSituation() {
-        recompiler.register("t1", goalsWithAdaptations,
+        recompiler.register("t1", baseGraph, goalsWithAdaptations.adaptations(),
             Map.of("volatility-spike", Duration.ofMinutes(30)), graphFactory);
 
         var situation = new ActiveSituation("unrelated", "k1", "t1",
@@ -98,7 +95,7 @@ class DeploymentAdaptiveSituationRecompilerTest {
 
     @Test
     void recompileScalesRiskAgentOnVolatilitySpike() {
-        recompiler.register("t1", goalsWithAdaptations,
+        recompiler.register("t1", baseGraph, goalsWithAdaptations.adaptations(),
             Map.of("volatility-spike", Duration.ofMinutes(30)), graphFactory);
 
         var situation = new ActiveSituation("volatility-spike", "k1", "t1",
@@ -118,7 +115,7 @@ class DeploymentAdaptiveSituationRecompilerTest {
 
     @Test
     void recompileComposesMultipleActiveSituations() {
-        recompiler.register("t1", goalsWithAdaptations,
+        recompiler.register("t1", baseGraph, goalsWithAdaptations.adaptations(),
             Map.of("volatility-spike", Duration.ofMinutes(30),
                    "market-anomaly", Duration.ofMinutes(15)), graphFactory);
 
@@ -145,11 +142,12 @@ class DeploymentAdaptiveSituationRecompilerTest {
                 null, null, null, null, null, null, null, null, null), null)),
             List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
 
-        recompiler.register("t1", goalsNoAdaptations, Map.of(), graphFactory);
+        var noAdaptationsBase = compileDeploymentGoals(goalsNoAdaptations, graphFactory);
+        recompiler.register("t1", noAdaptationsBase, goalsNoAdaptations.adaptations(), Map.of(), graphFactory);
 
         var situation = new ActiveSituation("unrelated", "k1", "t1",
             0.9, Map.of(), Instant.now(), Instant.now(), 1);
-        var base = extractGraph(compiler.compile(goalsNoAdaptations, graphFactory));
+        var base = noAdaptationsBase;
         var result = recompiler.recompile("t1", base, emptyActual,
             situation, graphFactory);
 
@@ -163,7 +161,7 @@ class DeploymentAdaptiveSituationRecompilerTest {
 
     @Test
     void situationResolvedClearsSituationAndRecompilesFromBase() {
-        recompiler.register("t1", goalsWithAdaptations,
+        recompiler.register("t1", baseGraph, goalsWithAdaptations.adaptations(),
                             Map.of("volatility-spike", Duration.ofMinutes(30),
                                    "market-anomaly", Duration.ofMinutes(15)), graphFactory);
 
@@ -190,7 +188,7 @@ class DeploymentAdaptiveSituationRecompilerTest {
 
     @Test
     void situationResolvedReturnsEmptyForUnknownSituation() {
-        recompiler.register("t1", goalsWithAdaptations,
+        recompiler.register("t1", baseGraph, goalsWithAdaptations.adaptations(),
                             Map.of("volatility-spike", Duration.ofMinutes(30)), graphFactory);
 
         var result = recompiler.situationResolved("t1", "never-tracked",
@@ -227,10 +225,9 @@ class DeploymentAdaptiveSituationRecompilerTest {
                 List.of(),
                 List.of(rule1, rule2));
 
-        recompiler.register("t1", goals,
+        var base = compileDeploymentGoals(goals, graphFactory);
+        recompiler.register("t1", base, goals.adaptations(),
                             Map.of("volatility-spike", Duration.ofMinutes(30)), graphFactory);
-
-        var base = extractGraph(compiler.compile(goals, graphFactory));
         var situation = new ActiveSituation("volatility-spike", "k1", "t1",
                                             1.0, Map.of(), Instant.now(), Instant.now(), 1);
 
@@ -243,6 +240,30 @@ class DeploymentAdaptiveSituationRecompilerTest {
                                    .counter();
         assertThat(counter).isNotNull();
         assertThat(counter.count()).isEqualTo(1.0);
+    }
+
+    private static DesiredStateGraph compileDeploymentGoals(DeploymentGoals goals, DesiredStateGraphFactory factory) {
+        var nodes = new java.util.ArrayList<io.casehub.desiredstate.api.DesiredNode>();
+        var deps = new java.util.ArrayList<io.casehub.desiredstate.api.Dependency>();
+        for (var entry : goals.agents()) {
+            nodes.add(new io.casehub.desiredstate.api.DesiredNode(
+                    NodeId.of(entry.spec().nodeId()), entry.spec(), io.casehub.desiredstate.api.HumanGating.NONE));
+            if (entry.dependsOn() != null) {
+                for (String dep : entry.dependsOn()) {
+                    deps.add(new io.casehub.desiredstate.api.Dependency(NodeId.of(entry.spec().nodeId()), NodeId.of(dep)));
+                }
+            }
+        }
+        for (var entry : goals.trust()) {
+            nodes.add(new io.casehub.desiredstate.api.DesiredNode(
+                    NodeId.of(entry.spec().nodeId()), entry.spec(), io.casehub.desiredstate.api.HumanGating.NONE));
+            if (entry.dependsOn() != null) {
+                for (String dep : entry.dependsOn()) {
+                    deps.add(new io.casehub.desiredstate.api.Dependency(NodeId.of(entry.spec().nodeId()), NodeId.of(dep)));
+                }
+            }
+        }
+        return factory.of(nodes, deps);
     }
 
     private DesiredStateGraph extractGraph(CompilationResult result) {

@@ -7,9 +7,8 @@ import io.casehub.desiredstate.api.DesiredStateGraph;
 import io.casehub.desiredstate.api.DesiredStateGraphFactory;
 import io.casehub.desiredstate.api.NodeId;
 import io.casehub.desiredstate.api.SituationRecompiler;
+import io.casehub.ops.api.deployment.AdaptationRuleSpec;
 import io.casehub.ops.api.deployment.AdaptationSnapshotProvider;
-import io.casehub.ops.api.deployment.DeploymentGoals;
-import io.casehub.ops.deployment.DeploymentGoalCompiler;
 import io.casehub.ops.service.adaptation.AdaptationRule;
 import io.casehub.ops.service.adaptation.LlmTriggerEvaluator;
 import io.casehub.ops.service.adaptation.TenantAdaptationState;
@@ -45,8 +44,6 @@ public class DeploymentAdaptiveSituationRecompiler implements SituationRecompile
 
 
     @Inject
-    DeploymentGoalCompiler compiler;
-    @Inject
     ObjectMapper           mapper;
     @Inject
     MeterRegistry          meterRegistry;
@@ -65,12 +62,13 @@ public class DeploymentAdaptiveSituationRecompiler implements SituationRecompile
         return 100;
     }
 
-    public void register(String tenancyId, DeploymentGoals goals,
+    public void register(String tenancyId, DesiredStateGraph baseGraph,
+                         List<AdaptationRuleSpec> adaptations,
                          Map<String, Duration> situationClearanceWindows,
                          DesiredStateGraphFactory factory) {
         List<AdaptationRule> rules = AdaptationRule.fromSpecs(
-                goals.adaptations(), compiler, mapper, factory, NODE_TYPE_REGISTRY);
-        var state = new TenantAdaptationState(goals, rules, situationClearanceWindows);
+                adaptations, null, mapper, factory, NODE_TYPE_REGISTRY);
+        var state = new TenantAdaptationState(baseGraph, rules, situationClearanceWindows);
         tenantStates.put(tenancyId, state);
     }
 
@@ -271,11 +269,10 @@ public class DeploymentAdaptiveSituationRecompiler implements SituationRecompile
     }
 
     private DesiredStateGraph resolveBaseGraph(TenantAdaptationState state, DesiredStateGraphFactory factory) {
-        if (state.baseGraph() != null) {
-            return state.baseGraph();
+        if (state.baseGraph() == null) {
+            throw new IllegalStateException("No base graph available — register with a pre-compiled graph");
         }
-        CompilationResult baseResult = compiler.compile(state.goals(), factory);
-        return ((CompilationResult.SingleGraph) baseResult).graph();
+        return state.baseGraph();
     }
 
     private void logConflicts(String tenancyId, AdaptationRule rule,

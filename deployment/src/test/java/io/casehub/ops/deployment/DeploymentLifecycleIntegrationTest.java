@@ -1,9 +1,12 @@
 package io.casehub.ops.deployment;
 
 import io.casehub.desiredstate.api.ActualState;
-import io.casehub.desiredstate.api.CompilationResult;
+import io.casehub.desiredstate.api.Dependency;
+import io.casehub.desiredstate.api.DesiredNode;
+import io.casehub.desiredstate.api.DesiredStateGraph;
 import io.casehub.desiredstate.api.FaultEvent;
 import io.casehub.desiredstate.api.FaultType;
+import io.casehub.desiredstate.api.HumanGating;
 import io.casehub.desiredstate.api.NodeId;
 import io.casehub.desiredstate.api.NodeStatus;
 import io.casehub.desiredstate.api.ProvisionContext;
@@ -45,6 +48,7 @@ import io.smallrye.mutiny.helpers.test.AssertSubscriber;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -53,7 +57,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class DeploymentLifecycleIntegrationTest {
 
-    private DeploymentGoalCompiler compiler;
+    private DefinitionPayloadLoader definitionLoader;
     private DeploymentNodeProvisioner provisioner;
     private DeploymentActualStateAdapter adapter;
     private DeploymentEventSource eventSource;
@@ -95,7 +99,7 @@ class DeploymentLifecycleIntegrationTest {
         var endpointChecker = new EndpointDriftChecker(endpointRegistry);
 
         // Wire everything
-        compiler = new DeploymentGoalCompiler();
+        definitionLoader = new DefinitionPayloadLoader();
         provisioner = new DeploymentNodeProvisioner(
                 agentRegistry,
                 providerConfigStore,
@@ -164,7 +168,7 @@ class DeploymentLifecycleIntegrationTest {
                 List.of());
 
         // Compile
-        var desired = ((CompilationResult.SingleGraph) compiler.compile(deploymentGoals, graphFactory)).graph();
+        var desired = compileGoals(deploymentGoals, graphFactory);
         assertThat(desired.nodes()).hasSize(5);
         assertThat(desired.dependencies()).hasSize(1);
 
@@ -225,7 +229,7 @@ class DeploymentLifecycleIntegrationTest {
                 List.of(),
                 List.of());
 
-        var desired = ((CompilationResult.SingleGraph) compiler.compile(deploymentGoals, graphFactory)).graph();
+        var desired = compileGoals(deploymentGoals, graphFactory);
         var provisionContext = new ProvisionContext(TENANCY_ID, desired);
         var node = desired.nodes().values().iterator().next();
         var result = provisioner.provision(node, provisionContext);
@@ -244,7 +248,7 @@ class DeploymentLifecycleIntegrationTest {
                 List.of(),
                 List.of(),
                 List.of());
-        var modifiedDesired = ((CompilationResult.SingleGraph) compiler.compile(modifiedGoals, graphFactory)).graph();
+        var modifiedDesired = compileGoals(modifiedGoals, graphFactory);
 
         // Read actual state — should detect drift
         var actual = adapter.readActual(modifiedDesired, TENANCY_ID);
@@ -274,7 +278,7 @@ class DeploymentLifecycleIntegrationTest {
                 List.of(),
                 List.of());
 
-        var desired = ((CompilationResult.SingleGraph) compiler.compile(deploymentGoals, graphFactory)).graph();
+        var desired = compileGoals(deploymentGoals, graphFactory);
         var provisionContext = new ProvisionContext(TENANCY_ID, desired);
         var node = desired.nodes().values().iterator().next();
         var result = provisioner.provision(node, provisionContext);
@@ -298,7 +302,7 @@ class DeploymentLifecycleIntegrationTest {
                 List.of(),
                 List.of(),
                 List.of());
-        var modifiedDesired = ((CompilationResult.SingleGraph) compiler.compile(modifiedGoals, graphFactory)).graph();
+        var modifiedDesired = compileGoals(modifiedGoals, graphFactory);
 
         // Read actual state — should detect drift
         var actual = adapter.readActual(modifiedDesired, TENANCY_ID);
@@ -329,4 +333,46 @@ class DeploymentLifecycleIntegrationTest {
         assertThat(mutations).isEmpty();
     }
 
+    private DesiredStateGraph compileGoals(
+            DeploymentGoals goals, io.casehub.desiredstate.api.DesiredStateGraphFactory factory) {
+        List<DesiredNode> nodes = new ArrayList<>();
+        List<Dependency> deps = new ArrayList<>();
+        var resolvedCaseTypes = goals.caseTypes().stream().map(entry -> {
+            var spec = entry.spec();
+            if (spec.definitionFile() != null && spec.definitionPayload() == null) {
+                var payload = definitionLoader.load(spec.definitionFile());
+                var resolved = new CaseTypeNodeSpec(spec.namespace(), spec.name(), spec.version(),
+                        spec.title(), spec.summary(), spec.definitionFile(), payload);
+                return new GoalEntry<>(resolved, entry.dependsOn());
+            }
+            return entry;
+        }).toList();
+        addEntries(goals.agents(), nodes, deps);
+        addEntries(goals.channels(), nodes, deps);
+        addEntries(resolvedCaseTypes, nodes, deps);
+        addEntries(goals.trust(), nodes, deps);
+        addEntries(goals.endpoints(), nodes, deps);
+        addEntries(goals.detections(), nodes, deps);
+        addEntries(goals.applications(), nodes, deps);
+        for (var entry : goals.pools()) {
+            var spec = entry.spec();
+            nodes.add(new DesiredNode(NodeId.of(spec.nodeId()), spec, HumanGating.NONE));
+            deps.add(new Dependency(NodeId.of(spec.nodeId()), NodeId.of(spec.applicationId())));
+            for (String dep : entry.dependsOn()) {
+                deps.add(new Dependency(NodeId.of(spec.nodeId()), NodeId.of(dep)));
+            }
+        }
+        return factory.of(nodes, deps);
+    }
+
+    private static <S extends io.casehub.ops.api.deployment.DeploymentNodeSpec> void addEntries(
+            List<GoalEntry<S>> entries, List<DesiredNode> nodes, List<Dependency> deps) {
+        for (var entry : entries) {
+            var spec = entry.spec();
+            nodes.add(new DesiredNode(NodeId.of(spec.nodeId()), spec, HumanGating.NONE));
+            for (String dep : entry.dependsOn()) {
+                deps.add(new Dependency(NodeId.of(spec.nodeId()), NodeId.of(dep)));
+            }
+        }
+    }
 }

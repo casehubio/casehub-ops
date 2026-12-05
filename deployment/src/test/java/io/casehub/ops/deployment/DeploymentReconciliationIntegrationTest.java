@@ -1,9 +1,11 @@
 package io.casehub.ops.deployment;
 
-import io.casehub.desiredstate.api.CompilationResult;
+import io.casehub.desiredstate.api.Dependency;
 import io.casehub.desiredstate.api.DeprovisionContext;
+import io.casehub.desiredstate.api.DesiredNode;
 import io.casehub.desiredstate.api.DeprovisionResult;
 import io.casehub.desiredstate.api.DesiredStateGraph;
+import io.casehub.desiredstate.api.HumanGating;
 import io.casehub.desiredstate.api.NodeId;
 import io.casehub.desiredstate.api.NodeStatus;
 import io.casehub.desiredstate.api.ProvisionContext;
@@ -44,6 +46,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -56,7 +59,7 @@ class DeploymentReconciliationIntegrationTest {
     private static final String TENANCY_ID = "tenant-1";
 
     private DeploymentGoalLoader goalLoader;
-    private DeploymentGoalCompiler compiler;
+    private io.casehub.desiredstate.api.DesiredStateGraphFactory compileFactory;
     private DeploymentNodeProvisioner provisioner;
     private DeploymentActualStateAdapter adapter;
     private TransitionPlanner planner;
@@ -89,7 +92,7 @@ class DeploymentReconciliationIntegrationTest {
                 new DetectionDriftChecker(situationRegistrar));
 
         goalLoader = new DeploymentGoalLoader();
-        compiler = new DeploymentGoalCompiler();
+        compileFactory = graphFactory;
         provisioner = new DeploymentNodeProvisioner(
                 agentRegistry,
                 providerConfigStore,
@@ -117,7 +120,7 @@ class DeploymentReconciliationIntegrationTest {
     @Test
     void greenField_yamlLoad_provisionAll_loopClosure() {
         var goals = loadGoalsWithDetection();
-        var desired = ((CompilationResult.SingleGraph) compiler.compile(goals, graphFactory)).graph();
+        var desired = compileGoals(goals, graphFactory);
         assertThat(desired.nodes()).hasSize(6);
 
         var actual = adapter.readActual(desired, TENANCY_ID);
@@ -148,11 +151,11 @@ class DeploymentReconciliationIntegrationTest {
     @Test
     void driftRemediation_modifySpec_recompile_remediate() {
         var goals = loadGoalsWithDetection();
-        var desired = ((CompilationResult.SingleGraph) compiler.compile(goals, graphFactory)).graph();
+        var desired = compileGoals(goals, graphFactory);
         provisionAll(desired);
 
         var modifiedGoals = withModifiedAgentName(goals, "Modified Agent Name");
-        var modifiedDesired = ((CompilationResult.SingleGraph) compiler.compile(modifiedGoals, graphFactory)).graph();
+        var modifiedDesired = compileGoals(modifiedGoals, graphFactory);
 
         var driftActual = adapter.readActual(modifiedDesired, TENANCY_ID);
         assertThat(driftActual.statusOf(NodeId.of("recon-agent"))).contains(NodeStatus.DRIFTED);
@@ -180,13 +183,13 @@ class DeploymentReconciliationIntegrationTest {
     @Test
     void nodeRemoval_removeDetection_deprovision_positiveAbsence() {
         var goals = loadGoalsWithDetection();
-        var desired = ((CompilationResult.SingleGraph) compiler.compile(goals, graphFactory)).graph();
+        var desired = compileGoals(goals, graphFactory);
         provisionAll(desired);
 
         assertThat(situationRegistrar.exists("recon-detect")).isTrue();
 
         var reducedGoals = withoutDetections(goals);
-        var reducedDesired = ((CompilationResult.SingleGraph) compiler.compile(reducedGoals, graphFactory)).graph();
+        var reducedDesired = compileGoals(reducedGoals, graphFactory);
         assertThat(reducedDesired.nodes()).hasSize(5);
 
         var fullActual = adapter.readActual(desired, TENANCY_ID);
@@ -277,6 +280,39 @@ class DeploymentReconciliationIntegrationTest {
         @Override
         public boolean exists(String situationId) {
             return registered.containsKey(situationId);
+        }
+    }
+
+    private static DesiredStateGraph compileGoals(
+            DeploymentGoals goals, io.casehub.desiredstate.api.DesiredStateGraphFactory factory) {
+        List<DesiredNode> nodes = new ArrayList<>();
+        List<Dependency> deps = new ArrayList<>();
+        addEntries(goals.agents(), nodes, deps);
+        addEntries(goals.channels(), nodes, deps);
+        addEntries(goals.caseTypes(), nodes, deps);
+        addEntries(goals.trust(), nodes, deps);
+        addEntries(goals.endpoints(), nodes, deps);
+        addEntries(goals.detections(), nodes, deps);
+        addEntries(goals.applications(), nodes, deps);
+        for (var entry : goals.pools()) {
+            var spec = entry.spec();
+            nodes.add(new DesiredNode(NodeId.of(spec.nodeId()), spec, HumanGating.NONE));
+            deps.add(new Dependency(NodeId.of(spec.nodeId()), NodeId.of(spec.applicationId())));
+            for (String dep : entry.dependsOn()) {
+                deps.add(new Dependency(NodeId.of(spec.nodeId()), NodeId.of(dep)));
+            }
+        }
+        return factory.of(nodes, deps);
+    }
+
+    private static <S extends io.casehub.ops.api.deployment.DeploymentNodeSpec> void addEntries(
+            List<GoalEntry<S>> entries, List<DesiredNode> nodes, List<Dependency> deps) {
+        for (var entry : entries) {
+            var spec = entry.spec();
+            nodes.add(new DesiredNode(NodeId.of(spec.nodeId()), spec, HumanGating.NONE));
+            for (String dep : entry.dependsOn()) {
+                deps.add(new Dependency(NodeId.of(spec.nodeId()), NodeId.of(dep)));
+            }
         }
     }
 }
