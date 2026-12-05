@@ -1,0 +1,13 @@
+playbook: "1.0"
+schema: ops-container
+---
+#@goal(deploy-via-podman)
+#@description("Deploy app container via local Podman")
+#@cost(2)
+#@precondition(podman-socket=present)
+#@effect(app-running=present)
+
+achieve:
+  - podman-create:
+      image: ${app.image}
+      ports: ${app.ports}

@@ -1,0 +1,3 @@
+topology: "1.0"
+name: cost-optimization
+description: Three alternative container deployment paths with different costs
