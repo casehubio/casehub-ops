@@ -1043,11 +1043,11 @@ git commit -m "fix(#252): topology test adjustments for goal-based compilation R
 - Consumes: `GovernedChannelDimension`, Level 16 topology YAML, `approval-quorum.playbook.yaml`
 - Produces: Level 16 dimension test exercising playbook-backed approval gates
 
-- [ ] **Step 1: Read Level 16 topology YAML to understand the scenario**
+- [x] **Step 1: Read Level 16 topology YAML to understand the scenario**
 
 Read `topology-tests/src/test/resources/topologies/deployment/16-playbook-approval-gate/16-playbook-approval-gate.yaml` and `approval-quorum.playbook.yaml`.
 
-- [ ] **Step 2: Write Level16DimensionTest**
+- [x] **Step 2: Write Level16DimensionTest**
 
 ```java
 package io.casehub.ops.topology.env;
@@ -1098,10 +1098,11 @@ class Level16DimensionTest {
 
 - [ ] **Step 3: Run Level 16 dimension test**
 
-Run: `mvn --batch-mode test -pl topology-tests -Pintegration-live -Dcasehub.topology.allow-image-fallback=true -Dtest=Level16DimensionTest`
-Expected: PASS — playbook-backed approval gate working (qhorus#528 resolved)
+Deferred — requires Docker with integration-live profile.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
+
+Created PlaybookApprovalDimension (extends GovernedChannelDimension for QUORUM_APPROVAL) + Level16DimensionTest with 4 containers.
 
 ```bash
 git add topology-tests/src/test/java/io/casehub/ops/topology/env/Level16DimensionTest.java
