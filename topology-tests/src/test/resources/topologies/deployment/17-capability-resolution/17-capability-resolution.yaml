@@ -1,0 +1,11 @@
+topology: "1.0"
+name: capability-resolution
+description: Agent needs persistence and LLM inference — planner resolves providers
+
+agents:
+  - id: analyst
+    name: "Data Analyst"
+    role: worker
+    capabilities:
+      - requires: service:persistence
+      - requires: service:llm-inference

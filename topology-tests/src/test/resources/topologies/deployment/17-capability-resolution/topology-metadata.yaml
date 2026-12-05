@@ -1,0 +1,4 @@
+level: 17
+phase: GOAL
+name: capability-resolution
+description: Capability-based resolution — declare needs, planner resolves providers
