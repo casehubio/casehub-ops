@@ -25,7 +25,7 @@ import io.casehub.desiredstate.goal.ResolvedGoalGraph;
 import io.casehub.desiredstate.goal.playbook.GoalPreFlightAdapter;
 import io.casehub.desiredstate.goal.playbook.PreFlightSequence;
 import io.casehub.desiredstate.goal.playbook.PreFlightStep;
-import io.casehub.desiredstate.goal.resolver.BackwardChainingGoalPlanner;
+import io.casehub.desiredstate.goal.resolver.GoalResolver;
 import io.casehub.desiredstate.goal.yaml.GoalYamlParser;
 import java.io.IOException;
 import java.io.InputStream;
@@ -37,7 +37,7 @@ import org.junit.jupiter.api.Test;
 class InfraGoalDefinitionTest {
 
     private final GoalYamlParser parser = new GoalYamlParser();
-    private final GoalPlanner planner = new BackwardChainingGoalPlanner();
+    private final GoalPlanner planner = new GoalResolver();
     private final GoalPreFlightAdapter adapter = new GoalPreFlightAdapter();
     private InMemoryGoalRegistry registry;
 
