@@ -1,0 +1,18 @@
+playbook: "1.0"
+schema: ops-compliance
+---
+#@goal(monitoring-agent)
+#@description("Compliance monitoring agent deployed and collecting events")
+#@provides(compliance:monitoring)
+
+satisfied-when:
+  - health-check:
+      url: http://${monitor.host}:${monitor.port}/health
+      timeout: 15s
+
+achieve:
+  - provision:
+      type: monitoring-agent
+      spec:
+        name: compliance-monitor
+        scope: ${monitor.scope}

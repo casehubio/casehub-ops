@@ -1,0 +1,22 @@
+playbook: "1.0"
+schema: ops-compliance
+---
+#@goal(access-policy)
+#@description("Access control policy configured and enforced")
+#@requires(monitoring-agent)
+#@provides(compliance:access-control)
+#@approval-required
+#@condition(${framework.soc2})
+
+satisfied-when:
+  - policy-state:
+      name: access-control
+      expected: ENFORCED
+
+achieve:
+  - provision:
+      type: access-policy
+      spec:
+        name: access-control
+        framework: ${framework.name}
+        level: ${policy.level}
