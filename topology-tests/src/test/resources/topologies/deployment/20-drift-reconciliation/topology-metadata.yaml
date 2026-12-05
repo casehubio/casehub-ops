@@ -1,0 +1,4 @@
+level: 20
+phase: GOAL
+name: drift-reconciliation
+description: Goal-driven drift reconciliation — minimal replanning on probe failure
