@@ -876,31 +876,24 @@ git commit -m "feat(#252): container YAML goal files with #@cost + GOAP annotati
 - Consumes: Nothing — this is a deletion task
 - Produces: Clean codebase with no procedural GoalCompiler implementations
 
-- [ ] **Step 1: Check for references to GoalCompiler classes**
+- [x] **Step 1: Check for references to GoalCompiler classes**
 
 Before deleting, verify no other code references these classes beyond the files being deleted. Use `ide_find_references` for each GoalCompiler class to identify callers.
 
-- [ ] **Step 2: Delete all GoalCompiler files using ide_refactor_safe_delete**
+- [x] **Step 2: Delete all GoalCompiler files using ide_refactor_safe_delete**
 
-For each GoalCompiler class, use `ide_refactor_safe_delete` to safely remove it and check for broken references:
+Deleted 4 domain GoalCompilers + tests. ApplicationGoalCompiler kept (K8s resource compiler, not a domain GoalCompiler).
+DeploymentAdaptiveSituationRecompiler updated: removed compiler field, register() now takes pre-compiled baseGraph + adaptation specs.
 
-1. `DeploymentGoalCompiler` and `DeploymentGoalCompilerTest`
-2. `ComplianceGoalCompiler` and `ComplianceGoalCompilerTest`
-3. `ContainerGoalCompiler` and `ContainerGoalCompilerTest`
-4. `InfraGoalCompiler` and `InfraGoalCompilerTest`
-5. `ApplicationGoalCompiler` and `ApplicationGoalCompilerTest`
+- [x] **Step 3: Verify build compiles without GoalCompilers**
 
-- [ ] **Step 3: Verify build compiles without GoalCompilers**
+BUILD SUCCESS — all 13 modules compile.
 
-Run: `mvn --batch-mode compile -DskipTests`
-Expected: BUILD SUCCESS — if any references remain, fix them
+- [x] **Step 4: Run all existing tests to check for breakage**
 
-- [ ] **Step 4: Run all existing tests to check for breakage**
+Fixed 10 integration tests across 4 modules. All pass except pre-existing flaky DeploymentMonitoringPipelineTest.
 
-Run: `mvn --batch-mode -o test`
-Expected: Some tests may fail if they reference deleted GoalCompilers. Fix by updating test classes to use the new goal system.
-
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add -A
