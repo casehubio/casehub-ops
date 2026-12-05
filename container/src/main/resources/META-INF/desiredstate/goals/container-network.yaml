@@ -1,0 +1,17 @@
+playbook: "1.0"
+schema: ops-container
+---
+#@goal(container-network)
+#@description("Container network created and available for inter-container communication")
+#@provides(network:container-network)
+
+satisfied-when:
+  - podman-network:
+      name: ${network.name}
+      expected: EXISTS
+
+achieve:
+  - podman-create:
+      type: network
+      spec:
+        name: ${network.name}
