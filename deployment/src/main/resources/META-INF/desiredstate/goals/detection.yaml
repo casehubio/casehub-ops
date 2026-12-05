@@ -1,0 +1,17 @@
+playbook: "1.0"
+schema: ops-deployment
+---
+#@goal(detection)
+#@description("Detection rule provisioned for incident identification")
+#@provides(service:detection)
+
+satisfied-when:
+  - detection-state:
+      expected: ACTIVE
+
+achieve:
+  - provision:
+      type: detection
+      spec:
+        name: ${detection.name}
+        pattern: ${detection.pattern}

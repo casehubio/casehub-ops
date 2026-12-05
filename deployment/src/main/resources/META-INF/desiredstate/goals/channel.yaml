@@ -1,0 +1,21 @@
+playbook: "1.0"
+schema: ops-deployment
+---
+#@goal(channel)
+#@description("Communication channel provisioned and connected to coordinator")
+#@requires(agent)
+#@provides(service:channel)
+
+for-each: ${topology.channels}
+
+satisfied-when:
+  - channel-state:
+      name: ${each.name}
+      expected: ACTIVE
+
+achieve:
+  - provision:
+      type: channel
+      spec:
+        name: ${each.name}
+        protocol: ${each.protocol}

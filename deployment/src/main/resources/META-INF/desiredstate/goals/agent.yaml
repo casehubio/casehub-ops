@@ -1,0 +1,19 @@
+playbook: "1.0"
+schema: ops-deployment
+---
+#@goal(agent)
+#@description("CaseHub agent instance running and healthy")
+#@provides(service:agent-runtime)
+
+satisfied-when:
+  - health-check:
+      url: http://${agent.host}:${agent.port}/q/health/ready
+      timeout: 30s
+
+achieve:
+  - provision:
+      type: agent
+      spec:
+        name: ${agent.name}
+        role: ${agent.role}
+        capability: ${agent.capability}
