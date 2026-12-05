@@ -1,7 +1,9 @@
 package io.casehub.ops.compliance;
 
-import io.casehub.desiredstate.api.CompilationResult;
+import io.casehub.desiredstate.api.Dependency;
+import io.casehub.desiredstate.api.DesiredNode;
 import io.casehub.desiredstate.api.DesiredStateGraph;
+import io.casehub.desiredstate.api.HumanGating;
 import io.casehub.desiredstate.api.NodeId;
 import io.casehub.ops.api.SpecHashStore;
 import io.casehub.desiredstate.api.NodeStatus;
@@ -30,7 +32,6 @@ class ComplianceReconciliationIntegrationTest {
     private static final String TENANCY_ID = "tenant-1";
 
     private ComplianceGoalLoader goalLoader;
-    private ComplianceGoalCompiler compiler;
     private ComplianceNodeProvisioner provisioner;
     private ComplianceActualStateAdapter adapter;
     private TransitionPlanner planner;
@@ -67,7 +68,6 @@ class ComplianceReconciliationIntegrationTest {
                 evidenceService, registry, specHashStore,
                 new ComplianceApprovalEvaluator(), new InMemoryPlanStore());
         adapter = new ComplianceActualStateAdapter(evidenceService, specHashStore);
-        compiler = new ComplianceGoalCompiler();
         goalLoader = new ComplianceGoalLoader();
         planner = new TransitionPlanner();
         graphFactory = new DefaultDesiredStateGraphFactory();
@@ -76,7 +76,7 @@ class ComplianceReconciliationIntegrationTest {
     @Test
     void greenField_yamlLoad_provisionAll_loopClosure() {
         var goals = goalLoader.load("test-compliance/all-controls.yaml");
-        var desired = ((CompilationResult.SingleGraph) compiler.compile(goals, graphFactory)).graph();
+        var desired = compileGoals(goals);
         assertThat(desired.nodes()).hasSize(8);
 
         var actual = adapter.readActual(desired, TENANCY_ID);
@@ -107,11 +107,11 @@ class ComplianceReconciliationIntegrationTest {
     @Test
     void driftRemediation_modifySpec_recompile_remediate() {
         var goals = goalLoader.load("test-compliance/all-controls.yaml");
-        var desired = ((CompilationResult.SingleGraph) compiler.compile(goals, graphFactory)).graph();
+        var desired = compileGoals(goals);
         provisionAll(desired);
 
         var modifiedGoals = withModifiedMaxAge(goals, "encryption-at-rest", 60);
-        var modifiedDesired = ((CompilationResult.SingleGraph) compiler.compile(modifiedGoals, graphFactory)).graph();
+        var modifiedDesired = compileGoals(modifiedGoals);
 
         var driftActual = adapter.readActual(modifiedDesired, TENANCY_ID);
         assertThat(driftActual.statusOf(NodeId.of("encryption-at-rest"))).contains(NodeStatus.DRIFTED);
@@ -139,7 +139,7 @@ class ComplianceReconciliationIntegrationTest {
     @Test
     void stableState_secondCycle_zeroTransitions() {
         var goals = goalLoader.load("test-compliance/all-controls.yaml");
-        var desired = ((CompilationResult.SingleGraph) compiler.compile(goals, graphFactory)).graph();
+        var desired = compileGoals(goals);
         provisionAll(desired);
 
         var actual = adapter.readActual(desired, TENANCY_ID);
@@ -159,6 +159,21 @@ class ComplianceReconciliationIntegrationTest {
                 provisioner.provision(step.node(), new ProvisionContext(TENANCY_ID, desired));
             }
         }
+    }
+
+    private DesiredStateGraph compileGoals(ComplianceGoals goals) {
+        List<DesiredNode> nodes = new ArrayList<>();
+        List<Dependency> deps = new ArrayList<>();
+        for (var entry : goals.controls()) {
+            var spec = entry.spec();
+            nodes.add(new DesiredNode(
+                    NodeId.of(spec.controlId()), spec,
+                    spec.requiresHumanReview() ? HumanGating.ALL : HumanGating.NONE));
+            for (String depId : entry.dependsOn()) {
+                deps.add(new Dependency(NodeId.of(spec.controlId()), NodeId.of(depId)));
+            }
+        }
+        return graphFactory.of(nodes, deps);
     }
 
     private ComplianceGoals withModifiedMaxAge(ComplianceGoals goals, String controlId, int newMaxAge) {
