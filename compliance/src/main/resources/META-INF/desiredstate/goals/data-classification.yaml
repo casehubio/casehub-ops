@@ -1,0 +1,15 @@
+playbook: "1.0"
+schema: ops-compliance
+---
+#@goal(data-classification)
+#@description("Data classification scheme applied to all storage")
+#@provides(compliance:data-classification)
+#@condition(${framework.gdpr})
+
+satisfied-when:
+  - classification-applied:
+      scope: all-storage
+
+achieve:
+  - apply-classification:
+      scheme: ${classification.scheme}

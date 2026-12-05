@@ -1,0 +1,16 @@
+playbook: "1.0"
+schema: ops-compliance
+---
+#@goal(consent-tracking)
+#@description("Consent tracking system active for data subject rights")
+#@provides(compliance:consent)
+#@condition(${framework.gdpr})
+#@requires(data-classification)
+
+satisfied-when:
+  - consent-system-active:
+      endpoint: ${consent.endpoint}
+
+achieve:
+  - deploy-consent-tracker:
+      config: ${consent.config}
