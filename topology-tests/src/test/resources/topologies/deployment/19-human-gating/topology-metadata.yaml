@@ -1,0 +1,4 @@
+level: 19
+phase: GOAL
+name: human-gating
+description: Human gating as annotation — #@approval-required per goal
