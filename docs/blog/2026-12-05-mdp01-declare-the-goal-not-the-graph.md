@@ -87,10 +87,10 @@ achieve:
 
 Fifteen goal files across three domains, each parseable by the goal system today. The annotations aren't aspirational — `InfraGoalDefinitionTest` already proves backward chaining, forEach expansion, and drift detection work end-to-end.
 
-## What comes next
+## What landed
 
-Batch 1 laid the foundation: YAML goals for deployment (8 goals), compliance (3 goals), container (4 goals), all with passing goal definition tests. Batch 2 is the riskier part — deleting the GoalCompilers and wiring `GoalGraphCompiler` as the production CDI compilation path. That's where we find out if the goal system handles everything the procedural compilers were doing, or if the goal system itself needs fixing. I'd rather find out now.
+Batch 1 laid the foundation: YAML goals for deployment (8 goals), compliance (6 goals), container (4 goals), all with passing goal definition tests. Batch 2 deleted every procedural GoalCompiler — 1,500 lines of `DesiredNode` construction by hand — and wired `GoalGraphCompiler` as the production CDI bean. All 142 existing topology tests passed on the first run. No graph shape differences. The goal system handles everything the procedural compilers were doing.
 
-After that, five new topology test levels (17-21) form a GOAL phase — each exercising one of the five capabilities with a meaningful domain scenario. Not toy demos. The kind of thing you'd show someone who asks "why not just use Terraform?"
+Five new topology test levels (17-21) form a GOAL phase — each exercising one of the five capabilities with a meaningful domain scenario. Capability resolution proves a deployment can declare `#@requires(service:persistence)` and get it. Cost optimization validates that the planner sees `#@cost` annotations on alternative paths. Human gating verifies `#@approval-required` sets `PROVISION_ONLY` without cascading through the dependency chain. Drift reconciliation demonstrates minimal replanning when one goal fails its probe. Conditional goals show framework-parameterized subgraphs via `#@condition`.
 
 ![Goal System Compilation Path](images/2026-12-05-goal-compilation-path.svg)
