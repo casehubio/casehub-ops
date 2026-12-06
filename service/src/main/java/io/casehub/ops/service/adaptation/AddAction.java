@@ -12,7 +12,7 @@ import java.util.Objects;
 /**
  * Adds nodes to the graph by compiling inline DeploymentGoals and overlaying them.
  * <p>
- * Delegates to DeploymentGoalCompiler to convert the DeploymentGoals into a sub-graph,
+ * Delegates to GoalCompiler&lt;DeploymentGoals&gt; to convert the DeploymentGoals into a sub-graph,
  * then overlays that sub-graph onto the main graph.
  */
 final class AddAction {

@@ -5,6 +5,7 @@ schema: ops-compliance
 #@description("Audit logging pipeline active and recording compliance events")
 #@requires(monitoring-agent)
 #@provides(compliance:audit-trail)
+#@condition(${framework.soc2})
 
 satisfied-when:
   - audit-state:

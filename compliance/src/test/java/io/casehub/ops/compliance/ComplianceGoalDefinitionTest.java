@@ -24,7 +24,8 @@ class ComplianceGoalDefinitionTest {
     void loadComplianceGoals() throws IOException {
         registry = new InMemoryGoalRegistry();
         for (String file : List.of("monitoring-agent.yaml", "access-policy.yaml",
-                "audit-logging.yaml")) {
+                "audit-logging.yaml", "data-classification.yaml",
+                "consent-tracking.yaml", "ict-risk-assessment.yaml")) {
             try (InputStream in = getClass().getClassLoader()
                     .getResourceAsStream("META-INF/desiredstate/goals/" + file)) {
                 assertThat(in).as("Goal file %s must be on classpath", file).isNotNull();
@@ -38,6 +39,30 @@ class ComplianceGoalDefinitionTest {
         assertThat(registry.resolve("monitoring-agent")).isPresent();
         assertThat(registry.resolve("access-policy")).isPresent();
         assertThat(registry.resolve("audit-logging")).isPresent();
+        assertThat(registry.resolve("data-classification")).isPresent();
+        assertThat(registry.resolve("consent-tracking")).isPresent();
+        assertThat(registry.resolve("ict-risk-assessment")).isPresent();
+    }
+
+    @Test
+    void consentTrackingRequiresDataClassification() {
+        ResolvedGoalGraph graph = planner.plan("consent-tracking", registry, goal -> false);
+        List<String> names = graph.goals().stream().map(g -> g.name()).toList();
+        assertThat(names).contains("data-classification", "consent-tracking");
+        assertThat(names.indexOf("data-classification"))
+                .isLessThan(names.indexOf("consent-tracking"));
+    }
+
+    @Test
+    void dataClassificationProvidesCapability() {
+        GoalDefinition dc = registry.resolve("data-classification").orElseThrow();
+        assertThat(dc.provides()).contains("compliance:data-classification");
+    }
+
+    @Test
+    void ictRiskAssessmentProvidesCapability() {
+        GoalDefinition ict = registry.resolve("ict-risk-assessment").orElseThrow();
+        assertThat(ict.provides()).contains("compliance:ict-risk");
     }
 
     @Test
