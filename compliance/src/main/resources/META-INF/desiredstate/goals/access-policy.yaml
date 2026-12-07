@@ -20,3 +20,11 @@ achieve:
         name: access-control
         framework: ${framework.name}
         level: ${policy.level}
+
+rollback:
+  - deactivate-policy:
+      name: access-control
+      mode: archive
+  - archive-policy-config:
+      name: access-control
+      destination: ${audit.archive}

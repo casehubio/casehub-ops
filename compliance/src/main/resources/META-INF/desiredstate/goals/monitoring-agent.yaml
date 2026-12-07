@@ -16,3 +16,11 @@ achieve:
       spec:
         name: compliance-monitor
         scope: ${monitor.scope}
+
+rollback:
+  - deregister-collector:
+      agent: compliance-monitor
+      collector: ${monitor.collector}
+  - deprovision:
+      type: monitoring-agent
+      name: compliance-monitor

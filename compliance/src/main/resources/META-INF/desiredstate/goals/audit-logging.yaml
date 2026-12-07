@@ -18,3 +18,7 @@ achieve:
       spec:
         name: compliance-audit
         retentionDays: ${audit.retentionDays}
+
+rollback:
+  - deactivate-pipeline:
+      name: compliance-audit

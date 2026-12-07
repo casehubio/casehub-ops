@@ -14,3 +14,11 @@ satisfied-when:
 achieve:
   - deploy-consent-tracker:
       config: ${consent.config}
+
+rollback:
+  - export-consent-records:
+      endpoint: ${consent.endpoint}
+      destination: ${audit.archive}
+      format: gdpr-art17
+  - deactivate-consent-tracker:
+      endpoint: ${consent.endpoint}

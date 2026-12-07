@@ -13,3 +13,10 @@ satisfied-when:
 achieve:
   - apply-classification:
       scheme: ${classification.scheme}
+
+rollback:
+  - archive-classification:
+      scheme: ${classification.scheme}
+      destination: ${audit.archive}
+  - remove-classification-metadata:
+      scope: all-storage

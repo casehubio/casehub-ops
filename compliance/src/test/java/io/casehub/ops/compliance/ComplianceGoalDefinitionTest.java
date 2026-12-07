@@ -98,4 +98,48 @@ class ComplianceGoalDefinitionTest {
         GoalDefinition accessPolicy = registry.resolve("access-policy").orElseThrow();
         assertThat(accessPolicy.provides()).contains("compliance:access-control");
     }
+
+    @Test
+    void allComplianceGoalsHaveRollbackBlocks() {
+        for (String goalName : List.of("monitoring-agent", "access-policy", "audit-logging",
+                "data-classification", "consent-tracking", "ict-risk-assessment")) {
+            GoalDefinition goal = registry.resolve(goalName).orElseThrow();
+            assertThat(goal.rollback())
+                    .as("Goal %s should have rollback steps", goalName)
+                    .isNotEmpty();
+        }
+    }
+
+    @Test
+    void auditLoggingRollbackIsAsymmetric_pipelineOnlyNoDataDeletion() {
+        GoalDefinition audit = registry.resolve("audit-logging").orElseThrow();
+        List<String> stepNames = audit.rollback().stream().map(s -> s.name()).toList();
+        assertThat(stepNames)
+                .as("Audit rollback deactivates pipeline only — no data deletion or retention change")
+                .containsExactly("deactivate-pipeline");
+        assertThat(stepNames)
+                .as("No data deletion in rollback — stored audit data is never removed")
+                .noneMatch(name -> name.contains("delete") || name.contains("remove") || name.contains("purge"));
+    }
+
+    @Test
+    void consentTrackingRollbackExportsBeforeDeactivating() {
+        GoalDefinition consent = registry.resolve("consent-tracking").orElseThrow();
+        List<String> stepNames = consent.rollback().stream().map(s -> s.name()).toList();
+        assertThat(stepNames).containsExactly("export-consent-records", "deactivate-consent-tracker");
+    }
+
+    @Test
+    void accessPolicyRollbackArchivesConfig() {
+        GoalDefinition policy = registry.resolve("access-policy").orElseThrow();
+        List<String> stepNames = policy.rollback().stream().map(s -> s.name()).toList();
+        assertThat(stepNames).containsExactly("deactivate-policy", "archive-policy-config");
+    }
+
+    @Test
+    void dataClassificationRollbackArchivesBeforeRemoving() {
+        GoalDefinition dc = registry.resolve("data-classification").orElseThrow();
+        List<String> stepNames = dc.rollback().stream().map(s -> s.name()).toList();
+        assertThat(stepNames).containsExactly("archive-classification", "remove-classification-metadata");
+    }
 }

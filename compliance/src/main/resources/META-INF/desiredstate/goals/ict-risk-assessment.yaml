@@ -14,3 +14,10 @@ achieve:
   - deploy-risk-framework:
       standard: DORA
       config: ${risk.config}
+
+rollback:
+  - archive-assessment-results:
+      standard: DORA
+      destination: ${audit.archive}
+  - deactivate-risk-framework:
+      standard: DORA
