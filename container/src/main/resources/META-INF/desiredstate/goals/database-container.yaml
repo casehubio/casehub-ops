@@ -22,3 +22,13 @@ achieve:
           POSTGRES_DB: ${db.name}
           POSTGRES_USER: ${db.user}
           POSTGRES_PASSWORD: ${db.password}
+
+rollback:
+  - podman-exec:
+      name: ${db.name}
+      command: pg_isready --timeout=5 && psql -U ${db.user} -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='${db.name}' AND pid <> pg_backend_pid()"
+  - podman-stop:
+      name: ${db.name}
+      timeout: 30
+  - podman-remove:
+      name: ${db.name}

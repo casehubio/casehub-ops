@@ -16,3 +16,9 @@ achieve:
       spec:
         name: ${volume.name}
         driver: ${volume.driver}
+
+rollback:
+  - podman-volume-unmount:
+      name: ${volume.name}
+  - podman-volume-remove:
+      name: ${volume.name}

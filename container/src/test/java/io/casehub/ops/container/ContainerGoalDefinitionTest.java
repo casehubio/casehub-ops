@@ -89,4 +89,47 @@ class ContainerGoalDefinitionTest {
         GoalDefinition db = registry.resolve("database-container").orElseThrow();
         assertThat(db.metadata()).isNotNull();
     }
+
+    @Test
+    void allContainerGoalsHaveRollbackBlocks() {
+        for (String goalName : List.of("app-container", "database-container",
+                "container-network", "volume")) {
+            GoalDefinition goal = registry.resolve(goalName).orElseThrow();
+            assertThat(goal.rollback())
+                    .as("Goal %s should have rollback steps", goalName)
+                    .isNotEmpty();
+        }
+    }
+
+    @Test
+    void appContainerRollbackStopsBeforeRemoving() {
+        GoalDefinition app = registry.resolve("app-container").orElseThrow();
+        List<String> stepNames = app.rollback().stream()
+                .map(s -> s.name()).toList();
+        assertThat(stepNames).containsExactly("podman-stop", "podman-remove");
+    }
+
+    @Test
+    void databaseContainerRollbackDrainsBeforeStopping() {
+        GoalDefinition db = registry.resolve("database-container").orElseThrow();
+        List<String> stepNames = db.rollback().stream()
+                .map(s -> s.name()).toList();
+        assertThat(stepNames).containsExactly("podman-exec", "podman-stop", "podman-remove");
+    }
+
+    @Test
+    void networkRollbackDisconnectsBeforeRemoving() {
+        GoalDefinition network = registry.resolve("container-network").orElseThrow();
+        List<String> stepNames = network.rollback().stream()
+                .map(s -> s.name()).toList();
+        assertThat(stepNames).containsExactly("podman-network-disconnect-all", "podman-network-remove");
+    }
+
+    @Test
+    void volumeRollbackUnmountsBeforeRemoving() {
+        GoalDefinition volume = registry.resolve("volume").orElseThrow();
+        List<String> stepNames = volume.rollback().stream()
+                .map(s -> s.name()).toList();
+        assertThat(stepNames).containsExactly("podman-volume-unmount", "podman-volume-remove");
+    }
 }

@@ -15,3 +15,9 @@ achieve:
       type: network
       spec:
         name: ${network.name}
+
+rollback:
+  - podman-network-disconnect-all:
+      network: ${network.name}
+  - podman-network-remove:
+      name: ${network.name}

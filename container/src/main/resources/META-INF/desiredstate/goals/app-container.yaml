@@ -19,3 +19,10 @@ achieve:
         name: ${app.name}
         image: ${app.image}
         ports: ${app.ports}
+
+rollback:
+  - podman-stop:
+      name: ${app.name}
+      timeout: 30
+  - podman-remove:
+      name: ${app.name}
