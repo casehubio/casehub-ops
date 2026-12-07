@@ -114,9 +114,9 @@ Reference existing topology levels as demonstrations:
 - **Level 08** (fleet-observability) — health probes, degradation → recovery transitions
 
 Reference planned topology levels as future demonstrations:
-- **ops#263** — The credential change: co-located lifecycle
-- **ops#264** — The compliance framework switch: surgical invalidation vs uniform re-evaluation
-- **ops#265** — The graceful migration: rollback ≠ destroy, asymmetric cleanup
+- **ops#263** — Credential change scenario: co-located lifecycle in action
+- **ops#264** — Compliance framework switch: surgical invalidation vs uniform re-evaluation
+- **ops#265** — Graceful migration: rollback ≠ destroy, asymmetric cleanup
 
 ## Updates to Existing §8 (Becomes §9)
 
