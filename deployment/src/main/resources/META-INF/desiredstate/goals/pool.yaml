@@ -21,3 +21,11 @@ achieve:
         applicationId: ${each.applicationId}
         minSize: ${each.minSize}
         maxSize: ${each.maxSize}
+
+rollback:
+  - drain-pool:
+      name: ${each.name}
+      timeout: 60s
+  - deregister:
+      type: pool
+      name: ${each.name}

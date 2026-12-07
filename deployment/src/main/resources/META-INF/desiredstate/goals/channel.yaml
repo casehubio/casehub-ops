@@ -19,3 +19,13 @@ achieve:
       spec:
         name: ${each.name}
         protocol: ${each.protocol}
+
+rollback:
+  - drain-messages:
+      channel: ${each.name}
+      timeout: 30s
+  - close-channel:
+      name: ${each.name}
+  - deregister:
+      type: channel
+      name: ${each.name}

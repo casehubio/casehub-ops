@@ -17,3 +17,10 @@ achieve:
         name: ${agent.name}
         role: ${agent.role}
         capability: ${agent.capability}
+
+rollback:
+  - revoke-credentials:
+      agent: ${agent.name}
+  - deregister:
+      type: agent
+      name: ${agent.name}

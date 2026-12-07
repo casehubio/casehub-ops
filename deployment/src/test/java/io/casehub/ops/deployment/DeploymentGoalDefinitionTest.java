@@ -102,6 +102,52 @@ class DeploymentGoalDefinitionTest {
     }
 
     @Test
+    void allDeploymentGoalsHaveRollbackBlocks() {
+        for (String goalName : List.of("agent", "channel", "pool", "application",
+                "trust-policy", "endpoint", "detection", "case-type")) {
+            GoalDefinition goal = registry.resolve(goalName).orElseThrow();
+            assertThat(goal.rollback())
+                    .as("Goal %s should have rollback steps", goalName)
+                    .isNotEmpty();
+        }
+    }
+
+    @Test
+    void agentRollbackRevokesCredentialsBeforeDeregistering() {
+        GoalDefinition agent = registry.resolve("agent").orElseThrow();
+        List<String> stepNames = agent.rollback().stream().map(s -> s.name()).toList();
+        assertThat(stepNames).containsExactly("revoke-credentials", "deregister");
+    }
+
+    @Test
+    void channelRollbackDrainsBeforeClosing() {
+        GoalDefinition channel = registry.resolve("channel").orElseThrow();
+        List<String> stepNames = channel.rollback().stream().map(s -> s.name()).toList();
+        assertThat(stepNames).containsExactly("drain-messages", "close-channel", "deregister");
+    }
+
+    @Test
+    void poolRollbackDrainsBeforeDeregistering() {
+        GoalDefinition pool = registry.resolve("pool").orElseThrow();
+        List<String> stepNames = pool.rollback().stream().map(s -> s.name()).toList();
+        assertThat(stepNames).containsExactly("drain-pool", "deregister");
+    }
+
+    @Test
+    void caseTypeRollbackArchivesBeforeDeactivating() {
+        GoalDefinition caseType = registry.resolve("case-type").orElseThrow();
+        List<String> stepNames = caseType.rollback().stream().map(s -> s.name()).toList();
+        assertThat(stepNames).containsExactly("archive-open-cases", "deactivate");
+    }
+
+    @Test
+    void trustPolicyRollbackNotifiesAffectedAgents() {
+        GoalDefinition trust = registry.resolve("trust-policy").orElseThrow();
+        List<String> stepNames = trust.rollback().stream().map(s -> s.name()).toList();
+        assertThat(stepNames).containsExactly("revoke-policy", "notify-affected-agents");
+    }
+
+    @Test
     void driftDetectionReturnsUnsatisfiedGoals() {
         ResolvedGoalGraph allSatisfied = planner.plan("channel", registry, goal -> true);
         assertThat(allSatisfied.unsatisfied()).isEmpty();

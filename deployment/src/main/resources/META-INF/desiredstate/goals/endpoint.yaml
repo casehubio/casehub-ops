@@ -16,3 +16,10 @@ achieve:
       spec:
         name: ${endpoint.name}
         url: ${endpoint.url}
+
+rollback:
+  - remove-from-routing:
+      name: ${endpoint.name}
+  - deregister:
+      type: endpoint
+      name: ${endpoint.name}

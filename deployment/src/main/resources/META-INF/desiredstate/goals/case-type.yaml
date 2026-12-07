@@ -15,3 +15,11 @@ achieve:
       spec:
         name: ${caseType.name}
         namespace: ${caseType.namespace}
+
+rollback:
+  - archive-open-cases:
+      caseType: ${caseType.name}
+      namespace: ${caseType.namespace}
+  - deactivate:
+      type: case-type
+      name: ${caseType.name}

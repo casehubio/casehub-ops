@@ -14,3 +14,10 @@ achieve:
       type: trust-policy
       spec:
         name: ${trust.name}
+
+rollback:
+  - revoke-policy:
+      name: ${trust.name}
+  - notify-affected-agents:
+      policy: ${trust.name}
+      action: policy-revoked

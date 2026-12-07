@@ -16,3 +16,10 @@ achieve:
       spec:
         name: ${app.name}
         image: ${app.image}
+
+rollback:
+  - deregister-service:
+      name: ${app.name}
+  - undeploy:
+      type: application
+      name: ${app.name}

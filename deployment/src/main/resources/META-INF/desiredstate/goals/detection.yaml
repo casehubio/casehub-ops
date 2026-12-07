@@ -15,3 +15,10 @@ achieve:
       spec:
         name: ${detection.name}
         pattern: ${detection.pattern}
+
+rollback:
+  - archive-pending-detections:
+      rule: ${detection.name}
+  - deactivate:
+      type: detection
+      name: ${detection.name}
