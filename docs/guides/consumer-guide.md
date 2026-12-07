@@ -15,6 +15,63 @@ Each domain module implements the full desiredstate SPI quad -- `GoalCompiler`, 
 
 ---
 
+## Operational Scenarios — What Lifecycle-Aware Management Adds
+
+casehub-ops goal files declare both provisioning (`achieve:`) and cleanup (`rollback:`) in the same artifact. Two scenarios illustrate what this co-location provides in practice.
+
+### Credential Rotation
+
+An agent's credentials expire. The old registration must be revoked before new credentials are provisioned. With CaseHub, revocation can't drift from provisioning — both are declared in the same goal file:
+
+```yaml
+# deployment/goals/agent.yaml
+achieve:
+  - provision:
+      type: agent
+      spec:
+        name: ${agent.name}
+        role: ${agent.role}
+        capability: ${agent.capability}
+
+rollback:
+  - revoke-credentials:
+      agent: ${agent.name}
+  - deregister:
+      type: agent
+      name: ${agent.name}
+```
+
+With industry-standard IaC tools, resource destruction is typically implicit — the reverse of creation. Revoking credentials or calling a deregistration API during teardown requires separate scripts maintained independently from the provisioning configuration. These separate artifacts drift over time — provisioning evolves while cleanup lags behind. CaseHub eliminates this gap by co-locating both lifecycle phases in the same file.
+
+### Compliance Framework Switch
+
+An organisation switches compliance frameworks. Some compliance infrastructure must be decommissioned, but audit data must be retained — regulatory requirements prohibit deletion. CaseHub's rollback is intentionally asymmetric:
+
+```yaml
+# compliance/goals/audit-logging.yaml
+#@goal(audit-logging)
+#@requires(monitoring-agent)
+#@provides(compliance:audit-trail)
+#@condition(${framework.soc2})
+
+achieve:
+  - provision:
+      type: audit-logging
+      spec:
+        name: compliance-audit
+        retentionDays: ${audit.retentionDays}
+
+rollback:
+  - deactivate-pipeline:
+      name: compliance-audit
+```
+
+Rollback deactivates the pipeline but does not delete retained audit data — a regulatory requirement. Industry-standard IaC tools treat resource deletion as symmetric, destroying audit data during decommissioning. Operators must intervene manually to export data before teardown — a step that is undeclared, unaudited, and easily forgotten.
+
+For the full analysis of lifecycle-aware properties — co-located lifecycle, surgical invalidation, explicit side-effect cleanup, and audit trail — see the [platform evolution research doc](https://github.com/casehubio/parent/blob/main/docs/research/2026-06-12-platform-evolution-desiredstate-ras-deployment.md#8-lifecycle-aware-desired-state).
+
+---
+
 ## Module Structure
 
 | Module | Artifact | Purpose |
