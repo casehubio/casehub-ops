@@ -69,6 +69,16 @@ class PlaybookContentResolverTest {
                 .hasMessageContaining("bad.playbook.yaml");
     }
 
+
+    @Test
+    void pathTraversalInPlaybookNameThrows() {
+        var resolver = new PlaybookContentResolver();
+        assertThatThrownBy(() -> resolver.resolve(Map.of("X", "../etc/passwd"), tempDir))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("../etc/passwd")
+                .hasMessageContaining("path separator");
+    }
+
     @Test
     void parseableButInvalidPlaybookThrows() throws IOException {
         Files.writeString(tempDir.resolve("broken.playbook.yaml"),

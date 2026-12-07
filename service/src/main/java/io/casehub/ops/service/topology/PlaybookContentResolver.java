@@ -32,6 +32,10 @@ public class PlaybookContentResolver {
         for (var entry : protocolPlaybooks.entrySet()) {
             String protocolName = entry.getKey();
             String playbookName = entry.getValue();
+            if (playbookName.indexOf('/') >= 0 || playbookName.indexOf('\\') >= 0) {
+                throw new IllegalArgumentException(
+                        "Playbook name '" + playbookName + "' contains a path separator");
+            }
             String fileName = playbookName + ".playbook.yaml";
             Path playbookPath = topologyDir.resolve(fileName);
 
