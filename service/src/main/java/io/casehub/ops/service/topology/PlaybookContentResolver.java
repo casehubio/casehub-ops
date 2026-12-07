@@ -57,6 +57,26 @@ public class PlaybookContentResolver {
         return Map.copyOf(result);
     }
 
+    public static java.util.List<io.casehub.desiredstate.api.DesiredNode> resolveAndEnrich(
+            java.util.List<io.casehub.desiredstate.api.DesiredNode> nodes, Path topologyDir) {
+        var resolver = new PlaybookContentResolver();
+        var result   = new java.util.ArrayList<io.casehub.desiredstate.api.DesiredNode>(nodes.size());
+        for (var node : nodes) {
+            if (node.spec() instanceof io.casehub.ops.api.deployment.ChannelNodeSpec channelSpec
+                && channelSpec.protocolPlaybooks() != null
+                && !channelSpec.protocolPlaybooks().isEmpty()) {
+                var contents = resolver.resolve(channelSpec.protocolPlaybooks(), topologyDir);
+                var enriched = channelSpec.withProtocolPlaybookContents(contents);
+                result.add(new io.casehub.desiredstate.api.DesiredNode(
+                        node.id(), enriched, node.humanGating(), node.hooks(), node.targetStatus()));
+            } else {
+                result.add(node);
+            }
+        }
+        return result;
+    }
+
+
     private void validate(String fileName, String content) {
         PlaybookDocument doc;
         try {

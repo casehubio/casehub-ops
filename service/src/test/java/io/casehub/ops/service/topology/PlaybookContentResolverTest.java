@@ -87,4 +87,34 @@ class PlaybookContentResolverTest {
         assertThatThrownBy(() -> resolver.resolve(Map.of("X", "broken"), tempDir))
                 .hasMessageContaining("broken.playbook.yaml");
     }
+
+    @Test
+    void resolveAndEnrichEnrichesChannelNodes() throws IOException {
+        Files.writeString(tempDir.resolve("approval-quorum.playbook.yaml"),
+                          "playbook: \"1.0\"\nschema: protocol\nname: quorum-approval\n---\n- log: \"dispatch\"\n");
+        var withPlaybooks = new io.casehub.ops.api.deployment.ChannelNodeSpec(
+                "gate", null, io.casehub.qhorus.api.channel.ChannelSemantic.APPEND, null, null, null, null,
+                null, null, null, null, null, null, null,
+                java.util.List.of("QUORUM_APPROVAL"),
+                Map.of("QUORUM_APPROVAL", "approval-quorum"),
+                null,
+                java.util.List.of("coordinator"), Map.of());
+        var withoutPlaybooks = new io.casehub.ops.api.deployment.ChannelNodeSpec(
+                "plain", null, io.casehub.qhorus.api.channel.ChannelSemantic.APPEND, null, null, null, null,
+                null, null, null, null, null, null, null,
+                null, null, null, null, null);
+        var nodeWithPlaybooks = new io.casehub.desiredstate.api.DesiredNode(
+                io.casehub.desiredstate.api.NodeId.of("ch1"), withPlaybooks, io.casehub.desiredstate.api.HumanGating.NONE, null, io.casehub.desiredstate.api.TargetStatus.ACTIVE);
+        var nodeWithout = new io.casehub.desiredstate.api.DesiredNode(
+                io.casehub.desiredstate.api.NodeId.of("ch2"), withoutPlaybooks, io.casehub.desiredstate.api.HumanGating.NONE, null, io.casehub.desiredstate.api.TargetStatus.ACTIVE);
+
+        var result = PlaybookContentResolver.resolveAndEnrich(
+                java.util.List.of(nodeWithPlaybooks, nodeWithout), tempDir);
+
+        assertThat(result).hasSize(2);
+        var enrichedSpec = (io.casehub.ops.api.deployment.ChannelNodeSpec) result.get(0).spec();
+        assertThat(enrichedSpec.protocolPlaybookContents()).containsKey("QUORUM_APPROVAL");
+        assertThat(enrichedSpec.protocolPlaybookContents().get("QUORUM_APPROVAL")).contains("dispatch");
+        assertThat(result.get(1).id()).isEqualTo(io.casehub.desiredstate.api.NodeId.of("ch2"));
+    }
 }
