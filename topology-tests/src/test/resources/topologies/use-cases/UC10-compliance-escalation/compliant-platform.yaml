@@ -1,0 +1,29 @@
+desiredState:
+  namespace: casehub
+  name: compliant-platform
+
+nodes:
+  audit-logger:
+    type: casehub_application
+    spec:
+      applicationId: audit-logger
+      image: casehubio/casehub-runtime:latest
+      replicas: 1
+      config:
+        framework: SOC2
+        control: CC6.1
+        retentionDays: "90"
+        logLevel: standard
+
+  access-monitor:
+    type: casehub_application
+    dependsOn: [audit-logger]
+    spec:
+      applicationId: access-monitor
+      image: casehubio/casehub-runtime:latest
+      replicas: 1
+      config:
+        framework: SOC2
+        control: CC6.8
+        threshold: "0.7"
+        alertChannel: security-team

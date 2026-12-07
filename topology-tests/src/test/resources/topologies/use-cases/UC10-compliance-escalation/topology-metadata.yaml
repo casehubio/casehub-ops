@@ -1,0 +1,3 @@
+description: "Adaptive compliance escalation — tighten audit controls and add PII scanner on data exfiltration risk"
+domain: compliance
+prerequisites: "adaptation rule framework (#189)"

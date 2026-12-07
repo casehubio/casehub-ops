@@ -1,0 +1,33 @@
+adaptations:
+  - name: tighten-audit-on-exfiltration-risk
+    trigger:
+      type: pattern
+      situation: data-exfiltration-risk
+      minConfidence: 0.7
+      deactivateBelow: 0.5
+      cooldown: PT10M
+    actions:
+      - type: update
+        target: audit-logger
+        fields:
+          retentionDays: 365
+          logLevel: verbose
+
+      - type: update
+        target: access-monitor
+        fields:
+          threshold: 0.3
+
+      - type: add_node
+        template:
+          nodeId: pii-scanner-${situation.id}
+          nodeType: casehub_application
+          spec:
+            name: realtime-pii-scanner
+            framework: GDPR
+            control: Art.35
+            scanMode: realtime
+            dataFlows: [outbound-api, bulk-export, reporting]
+            alertChannel: dpo-team
+            triggeredBy: ${situation.id}
+        dependsOn: [audit-logger]
