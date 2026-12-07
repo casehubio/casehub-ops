@@ -152,6 +152,40 @@ class InfraGoalDefinitionTest {
         }
     }
 
+    @Test
+    void allInfraGoalsHaveRollbackBlocks() {
+        for (String goalName : List.of("vpc", "web-server", "database")) {
+            GoalDefinition goal = registry.resolve(goalName).orElseThrow();
+            assertThat(goal.rollback())
+                    .as("Goal %s should have rollback steps", goalName)
+                    .isNotEmpty();
+        }
+    }
+
+    @Test
+    void databaseRollbackSnapshotsBeforeDestroying() {
+        GoalDefinition db = registry.resolve("database").orElseThrow();
+        List<String> stepNames = db.rollback().stream()
+                .map(s -> s.name()).toList();
+        assertThat(stepNames).containsExactly("rds-create-snapshot", "terraform-destroy");
+    }
+
+    @Test
+    void vpcRollbackVerifiesNoAttachmentsBeforeDestroying() {
+        GoalDefinition vpc = registry.resolve("vpc").orElseThrow();
+        List<String> stepNames = vpc.rollback().stream()
+                .map(s -> s.name()).toList();
+        assertThat(stepNames).containsExactly("terraform-verify-no-attachments", "terraform-destroy");
+    }
+
+    @Test
+    void webServerRollbackDrainsBeforeDestroying() {
+        GoalDefinition ws = registry.resolve("web-server").orElseThrow();
+        List<String> stepNames = ws.rollback().stream()
+                .map(s -> s.name()).toList();
+        assertThat(stepNames.getFirst()).isEqualTo("drain-connections");
+    }
+
     private List<GoalDefinition> expandForEach(GoalDefinition template, List<String> items) {
         List<GoalDefinition> result = new ArrayList<>();
         for (String item : items) {

@@ -23,3 +23,17 @@ achieve:
       type: azurerm_linux_virtual_machine
       spec:
         size: ${each.size}
+
+rollback:
+  - drain-connections:
+      target: ${each.ip}
+      port: 8080
+      timeout: 60s
+  - when: ${each.provider} == 'aws'
+    terraform-destroy:
+      type: aws_instance
+      id: ${each.id}
+  - when: ${each.provider} == 'azure'
+    terraform-destroy:
+      type: azurerm_linux_virtual_machine
+      id: ${each.id}

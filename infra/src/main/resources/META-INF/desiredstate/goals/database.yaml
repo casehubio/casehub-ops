@@ -17,3 +17,11 @@ achieve:
         engine: aurora-postgresql
         engine_version: "16.4"
         database_name: casehub
+
+rollback:
+  - rds-create-snapshot:
+      cluster: casehub
+      snapshot-id: casehub-final-${rollback.timestamp}
+  - terraform-destroy:
+      type: aws_rds_cluster
+      id: casehub
