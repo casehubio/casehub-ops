@@ -153,20 +153,8 @@ public abstract class TopologyTestBase {
             var yamlUrl = TopologyTestBase.class.getClassLoader().getResource(yamlResourcePath);
             assertThat(yamlUrl).as("resource must exist: " + yamlResourcePath).isNotNull();
             Path topologyDir = Path.of(yamlUrl.toURI()).getParent();
-            var resolver = new PlaybookContentResolver();
-            var allNodes = new ArrayList<DesiredNode>();
-            for (var node : graph.nodes().values()) {
-                if (node.spec() instanceof ChannelNodeSpec channelSpec
-                        && channelSpec.protocolPlaybooks() != null
-                        && !channelSpec.protocolPlaybooks().isEmpty()) {
-                    var contents = resolver.resolve(channelSpec.protocolPlaybooks(), topologyDir);
-                    var enriched = channelSpec.withProtocolPlaybookContents(contents);
-                    allNodes.add(new DesiredNode(node.id(), enriched, node.humanGating(),
-                            node.hooks(), node.targetStatus()));
-                } else {
-                    allNodes.add(node);
-                }
-            }
+            var allNodes = PlaybookContentResolver.resolveAndEnrich(
+                    List.copyOf(graph.nodes().values()), topologyDir);
             return FACTORY.of(allNodes, List.copyOf(graph.dependencies()));
         } catch (URISyntaxException e) {
             throw new IOException("Failed to resolve topology directory", e);
