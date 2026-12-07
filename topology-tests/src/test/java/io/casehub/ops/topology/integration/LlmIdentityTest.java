@@ -1,20 +1,14 @@
 package io.casehub.ops.topology.integration;
 
-import dev.langchain4j.data.message.SystemMessage;
-import dev.langchain4j.data.message.UserMessage;
-import dev.langchain4j.model.chat.ChatModel;
-import dev.langchain4j.model.chat.request.ChatRequest;
-import dev.langchain4j.model.chat.response.ChatResponse;
 import io.casehub.eidos.api.AgentDescriptor;
-import io.casehub.platform.agent.langchain4j.AgentProviderChatModel;
-import io.casehub.platform.agent.langchain4j.CaseHubChatResponseMetadata;
+import io.casehub.platform.agent.AgentInvocationResult;
+import io.casehub.platform.agent.AgentProvider;
 import io.casehub.platform.agent.router.RoutingAgentProvider;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -86,9 +80,9 @@ class LlmIdentityTest {
         AgentDescriptor analyst = resolveParameterisedDescriptor(ANALYST_CONFIG);
         var result = invokeProvider(analyst.briefing(), "Describe your role in one sentence.");
 
-        assertThat(result.text).isNotNull();
-        if (!"simulation".equals(result.backendKey)) {
-            String lower = result.text.toLowerCase();
+        assertThat(result.text()).isNotNull();
+        if (!"simulation".equals(result.backendKey())) {
+            String lower = result.text().toLowerCase();
             assertThat(lower).satisfiesAnyOf(
                     r -> assertThat(r).contains("analyst"),
                     r -> assertThat(r).contains("investigator"),
@@ -102,9 +96,9 @@ class LlmIdentityTest {
         AgentDescriptor coder = resolveParameterisedDescriptor(CODER_CONFIG);
         var result = invokeProvider(coder.briefing(), "Describe your role in one sentence.");
 
-        assertThat(result.text).isNotNull();
-        if (!"simulation".equals(result.backendKey)) {
-            String lower = result.text.toLowerCase();
+        assertThat(result.text()).isNotNull();
+        if (!"simulation".equals(result.backendKey())) {
+            String lower = result.text().toLowerCase();
             assertThat(lower).satisfiesAnyOf(
                     r -> assertThat(r).contains("developer"),
                     r -> assertThat(r).contains("engineer"),
@@ -121,10 +115,10 @@ class LlmIdentityTest {
         var analystResult = invokeProvider(analyst.briefing(), "What do you specialise in?");
         var coderResult   = invokeProvider(coder.briefing(), "What do you specialise in?");
 
-        assertThat(analystResult.text).isNotNull();
-        assertThat(coderResult.text).isNotNull();
-        if (!"simulation".equals(analystResult.backendKey)) {
-            assertThat(analystResult.text).isNotEqualTo(coderResult.text);
+        assertThat(analystResult.text()).isNotNull();
+        assertThat(coderResult.text()).isNotNull();
+        if (!"simulation".equals(analystResult.backendKey())) {
+            assertThat(analystResult.text()).isNotEqualTo(coderResult.text());
         }
     }
 
@@ -133,24 +127,9 @@ class LlmIdentityTest {
         return FleetLlmExerciser.resolveDescriptor(config);
     }
 
-    private record InvokeResult(String text, String backendKey) {}
-
-    private InvokeResult invokeProvider(String systemPrompt, String userMessage) {
-        ChatModel chatModel = new AgentProviderChatModel(
-                RoutingAgentProvider.discover(Path.of(System.getProperty("user.home"))),
-                List.of(),
-                new io.casehub.platform.agent.langchain4j.AgentLangchain4jProperties() {
-                    public Duration closeTimeout() { return Duration.ofSeconds(90); }
-                    public int sessionMemoryWindowSize() { return 10; }
-                    public int maxConcurrentSessions() { return 4; }
-                });
-        ChatResponse response = chatModel.chat(ChatRequest.builder()
-                .messages(SystemMessage.from(systemPrompt), UserMessage.from(userMessage))
-                .build());
-        String backendKey = null;
-        if (response.metadata() instanceof CaseHubChatResponseMetadata meta) {
-            backendKey = meta.backendKey();
-        }
-        return new InvokeResult(response.aiMessage().text(), backendKey);
+    private AgentInvocationResult invokeProvider(String systemPrompt, String userMessage) {
+        AgentProvider provider =
+                RoutingAgentProvider.discover(Path.of(System.getProperty("user.home")));
+        return provider.invokeBlocking(systemPrompt, userMessage, Duration.ofSeconds(90));
     }
 }

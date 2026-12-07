@@ -1,14 +1,9 @@
 package io.casehub.ops.topology.integration;
 
-import dev.langchain4j.data.message.SystemMessage;
-import dev.langchain4j.data.message.UserMessage;
-import dev.langchain4j.model.chat.ChatModel;
-import dev.langchain4j.model.chat.request.ChatRequest;
-import dev.langchain4j.model.chat.response.ChatResponse;
 import io.casehub.eidos.api.AgentDescriptor;
 import io.casehub.eidos.core.registrar.ClasspathYamlDescriptorRegistrar;
-import io.casehub.platform.agent.langchain4j.AgentProviderChatModel;
-import io.casehub.platform.agent.langchain4j.CaseHubChatResponseMetadata;
+import io.casehub.platform.agent.AgentInvocationResult;
+import io.casehub.platform.agent.AgentProvider;
 import io.casehub.platform.agent.router.RoutingAgentProvider;
 import io.casehub.yaml.core.resolver.VariableSource;
 
@@ -26,30 +21,22 @@ public final class FleetLlmExerciser {
             "A production system is showing intermittent 500 errors."
             + " What is your specific first action? Answer in 1-2 sentences.";
 
-    private static volatile ChatModel cachedChatModel;
+    private static final Duration TIMEOUT = Duration.ofSeconds(90);
+
+    private static volatile AgentProvider cachedProvider;
 
     public static io.casehub.ops.testing.env.LlmResponse exercise(String appId, Map<String, ?> config) {
         Map<String, String> stringConfig = toStringMap(config);
         AgentDescriptor     descriptor   = resolveDescriptor(stringConfig);
 
-        ChatResponse response = chatModel().chat(ChatRequest.builder()
-                                                            .messages(SystemMessage.from(descriptor.briefing()),
-                                                                      UserMessage.from(USER_PROMPT))
-                                                            .build());
-
-        String text       = response.aiMessage().text();
-        String backendKey = null;
-        String instanceId = null;
-        if (response.metadata() instanceof CaseHubChatResponseMetadata meta) {
-            backendKey = meta.backendKey();
-            instanceId = meta.instanceId();
-        }
+        AgentInvocationResult result = provider().invokeBlocking(
+                descriptor.briefing(), USER_PROMPT, TIMEOUT);
 
         System.out.printf("  [%s] route: %s/%s (%d chars)%n",
-                          appId, backendKey, instanceId, text.length());
+                          appId, result.backendKey(), result.instanceId(), result.text().length());
 
         return new io.casehub.ops.testing.env.LlmResponse(appId, descriptor.slot(), descriptor.domainVocabulary(),
-                                                          text, backendKey, instanceId);
+                                                          result.text(), result.backendKey(), result.instanceId());
     }
 
     public static List<io.casehub.ops.testing.env.LlmResponse> exerciseFleet(List<String> appIds,
@@ -61,18 +48,16 @@ public final class FleetLlmExerciser {
         return responses;
     }
 
-    private static ChatModel chatModel() {
-        if (cachedChatModel == null) {
+    private static AgentProvider provider() {
+        if (cachedProvider == null) {
             String profile = System.getenv("CASEHUB_AGENT_PROFILE");
             if (profile == null) {profile = System.getProperty("casehub.agent.profile");}
             Path projectDir = Path.of(System.getProperty("user.home"));
-            var provider = profile != null
-                           ? RoutingAgentProvider.discover(projectDir, profile)
-                           : RoutingAgentProvider.discover(projectDir);
-            cachedChatModel = new AgentProviderChatModel(provider, List.of(),
-                                                         new SimpleProperties());
+            cachedProvider = profile != null
+                             ? RoutingAgentProvider.discover(projectDir, profile)
+                             : RoutingAgentProvider.discover(projectDir);
         }
-        return cachedChatModel;
+        return cachedProvider;
     }
 
     static AgentDescriptor resolveDescriptor(Map<String, String> config) {
@@ -102,14 +87,6 @@ public final class FleetLlmExerciser {
             result.put(entry.getKey(), String.valueOf(entry.getValue()));
         }
         return result;
-    }
-
-    private record SimpleProperties() implements io.casehub.platform.agent.langchain4j.AgentLangchain4jProperties {
-        public Duration closeTimeout()       {return Duration.ofSeconds(90);}
-
-        public int sessionMemoryWindowSize() {return 10;}
-
-        public int maxConcurrentSessions()   {return 4;}
     }
 
     private FleetLlmExerciser() {}
