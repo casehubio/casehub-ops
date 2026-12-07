@@ -1,0 +1,3 @@
+description: "Adaptive monitoring escalation — traffic mirror and debug proxy on anomaly situations"
+domain: infra
+prerequisites: "adaptation rule framework (#189)"

@@ -1,0 +1,34 @@
+adaptations:
+  - name: escalate-monitoring-on-anomaly
+    trigger:
+      type: pattern
+      situation: service-anomaly
+      minConfidence: 0.6
+      deactivateBelow: 0.3
+    actions:
+      - type: add_node
+        template:
+          nodeId: traffic-mirror-${situation.id}
+          nodeType: casehub_application
+          spec:
+            name: traffic-mirror
+            image: company/traffic-mirror:latest
+            config:
+              mirror.target: api-service
+              mirror.capture-mode: full
+              mirror.retention: 1h
+              mirror.triggered-by: ${situation.id}
+        dependsOn: [api-service]
+
+      - type: add_node
+        template:
+          nodeId: debug-proxy-${situation.id}
+          nodeType: casehub_application
+          spec:
+            name: debug-proxy
+            image: company/debug-proxy:latest
+            config:
+              proxy.upstream: api-service:8080
+              proxy.headers: x-debug-timing,x-trace-id
+              proxy.triggered-by: ${situation.id}
+        dependsOn: [api-service]

@@ -1,0 +1,23 @@
+desiredState:
+  namespace: casehub
+  name: monitored-api
+
+nodes:
+  api-service:
+    type: casehub_application
+    spec:
+      applicationId: api-service
+      image: casehubio/casehub-runtime:latest
+      replicas: 1
+      config:
+        app.role: api
+
+  load-balancer:
+    type: casehub_application
+    dependsOn: [api-service]
+    spec:
+      applicationId: load-balancer
+      image: nginx:latest
+      replicas: 1
+      config:
+        upstream.target: api-service
