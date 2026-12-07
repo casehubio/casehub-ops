@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "The Comparison You Can't Make"
+title: "Positioning Lifecycle-Aware Desired State"
 date: 2026-12-07
 entry_type: note
 subtype: diary
@@ -8,7 +8,7 @@ projects: [casehubio/casehub-ops]
 tags: [documentation, desired-state, rollback, positioning]
 ---
 
-# The Comparison You Can't Make
+# Positioning Lifecycle-Aware Desired State
 
 The lifecycle-aware rollback epic (#256) produced 21 goal files across four domains — container, infra, compliance, deployment — each with `achieve:` and `rollback:` blocks in the same YAML. The runtime work (desiredstate#285) is still open, but the goal declarations are concrete and reviewable. Time to write the differentiation story.
 
