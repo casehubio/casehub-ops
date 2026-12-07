@@ -108,7 +108,8 @@ public final class AdaptationRule {
                     case AdaptationActionSpec.UpdateActionSpec u -> new UpdateAction(u);
                     case AdaptationActionSpec.AddActionSpec a -> {
                         if (compiler == null) throw new IllegalStateException(
-                                "GoalCompiler required for AddActionSpec but not provided");
+                                "AddActionSpec is deprecated and its GoalCompiler was removed. "
+                                + "Use AddNodeActionSpec (type: \"add_node\") instead");
                         yield new AddAction(a, compiler, factory);
                     }
                     case AdaptationActionSpec.AddNodeActionSpec a ->
@@ -152,7 +153,8 @@ public final class AdaptationRule {
                     case AdaptationActionSpec.AddActionSpec a -> {
                         if (compiler == null) {
                             throw new IllegalStateException(
-                                    "GoalCompiler required for AddActionSpec but not provided");
+                                    "AddActionSpec is deprecated and its GoalCompiler was removed. "
+                                    + "Use AddNodeActionSpec (type: \"add_node\") instead");
                         }
                         yield new AddAction(a, compiler, factory);
                     }

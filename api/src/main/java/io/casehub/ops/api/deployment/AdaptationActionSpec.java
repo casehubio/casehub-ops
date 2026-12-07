@@ -34,6 +34,7 @@ public sealed interface AdaptationActionSpec {
         }
     }
 
+    @Deprecated(forRemoval = true)
     @JsonIgnoreProperties(ignoreUnknown = true)
     record AddActionSpec(DeploymentGoals nodes) implements AdaptationActionSpec {
         public AddActionSpec {

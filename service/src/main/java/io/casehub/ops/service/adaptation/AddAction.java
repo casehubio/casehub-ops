@@ -15,6 +15,7 @@ import java.util.Objects;
  * Delegates to GoalCompiler&lt;DeploymentGoals&gt; to convert the DeploymentGoals into a sub-graph,
  * then overlays that sub-graph onto the main graph.
  */
+@Deprecated(forRemoval = true)
 final class AddAction {
 
     private final AddActionSpec spec;
