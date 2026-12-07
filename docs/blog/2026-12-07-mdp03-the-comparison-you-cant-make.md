@@ -16,9 +16,7 @@ The interesting problem wasn't the content. The 4-point framework — co-located
 
 ## The framing constraint
 
-The obvious comparison targets are Terraform and Ansible. They're the industry incumbents for infrastructure-as-code. The lifecycle gaps are real: Terraform's destroy is implicit and can't call an API; Ansible's rollback is a separate playbook that drifts. CaseHub's `rollback:` block sitting right next to `achieve:` in the same file is a genuine architectural contribution.
-
-But Terraform is HashiCorp, and Ansible is Red Hat. We're all IBM. I can't write a research doc that says "Terraform can't do X" without it reading as an internal product team criticising a sibling product team.
+The natural instinct when writing a differentiation section is to point at specific tools and say "they can't do X." But that's not the right frame for a research document. CaseHub's contribution is best understood as what it adds to the field, not what's missing from other tools. The lifecycle gaps in current-generation IaC are real — implicit destroy, separate rollback artifacts that drift, no per-dependency-edge impact classification. CaseHub's `rollback:` block sitting right next to `achieve:` in the same file is a genuine architectural contribution. The question was how to position that honestly.
 
 ![Framing spectrum for same-company comparisons](images/lifecycle-aware-comparison-framing.svg)
 
