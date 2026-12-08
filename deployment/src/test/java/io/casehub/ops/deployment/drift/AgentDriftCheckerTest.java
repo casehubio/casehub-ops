@@ -34,7 +34,7 @@ class AgentDriftCheckerTest {
 
     @Test
     void agentPresent() {
-        var cap = new AgentCapability("cap-a", null, null, null, null, null, null, null, List.of(), List.of(), List.of(), Map.of(), null);
+        var cap = new AgentCapability("cap-a", null, null, null, null, null, null, null, List.of(), List.of(), List.of(), Map.of(), null, List.of());
         var descriptor = new AgentDescriptor(
                 "agent-1", "Agent", null, "1.0", "anthropic", "claude", "4.6", "fp1",
                 "domain", "slot", "disp", null, Map.of(), "worker", null, null, List.of(), null,
@@ -49,7 +49,7 @@ class AgentDriftCheckerTest {
 
     @Test
     void agentAbsent() {
-        var cap = new AgentCapability("cap-a", null, null, null, null, null, null, null, List.of(), List.of(), List.of(), Map.of(), null);
+        var cap = new AgentCapability("cap-a", null, null, null, null, null, null, null, List.of(), List.of(), List.of(), Map.of(), null, List.of());
         var spec = new AgentNodeSpec("agent-1", "Agent", "worker", "anthropic", "claude", "4.6",
                 "1.0", "fp1", "domain", "slot", "disp", null, Map.of(), List.of(cap), null, "US", "policy", null, List.of());
 
@@ -58,8 +58,8 @@ class AgentDriftCheckerTest {
 
     @Test
     void agentDrifted_capabilitiesMismatch() {
-        var cap1 = new AgentCapability("cap-a", null, null, null, null, null, null, null, List.of(), List.of(), List.of(), Map.of(), null);
-        var cap2 = new AgentCapability("cap-b", null, null, null, null, null, null, null, List.of(), List.of(), List.of(), Map.of(), null);
+        var cap1 = new AgentCapability("cap-a", null, null, null, null, null, null, null, List.of(), List.of(), List.of(), Map.of(), null, List.of());
+        var cap2 = new AgentCapability("cap-b", null, null, null, null, null, null, null, List.of(), List.of(), List.of(), Map.of(), null, List.of());
 
         var descriptor = new AgentDescriptor(
                 "agent-1", "Agent", null, "1.0", "anthropic", "claude", "4.6", "fp1",
@@ -85,7 +85,7 @@ class AgentDriftCheckerTest {
 
     @Test
     void agentDrifted_dispositionMismatch() {
-        var cap = new AgentCapability("cap-a", null, null, null, null, null, null, null, List.of(), List.of(), List.of(), Map.of(), null);
+        var cap = new AgentCapability("cap-a", null, null, null, null, null, null, null, List.of(), List.of(), List.of(), Map.of(), null, List.of());
         var disp1 = AgentDisposition.builder().delegation(false).build();
         var descriptor = new AgentDescriptor(
                 "agent-1", "Agent", null, "1.0", "anthropic", "claude", "4.6", "fp1",
@@ -102,7 +102,7 @@ class AgentDriftCheckerTest {
 
     @Test
     void agentDrifted_briefingMismatch() {
-        var cap = new AgentCapability("cap-a", null, null, null, null, null, null, null, List.of(), List.of(), List.of(), Map.of(), null);
+        var cap = new AgentCapability("cap-a", null, null, null, null, null, null, null, List.of(), List.of(), List.of(), Map.of(), null, List.of());
         var descriptor = new AgentDescriptor(
                 "agent-1", "Agent", null, "1.0", "anthropic", "claude", "4.6", "fp1",
                 "domain", "slot", "disp", null, Map.of(), "worker", null, null, List.of(), null,
@@ -117,8 +117,8 @@ class AgentDriftCheckerTest {
 
     @Test
     void agentDrifted_capabilitySubFieldMismatch() {
-        var capDesired = new AgentCapability("cap-a", null, null, 0.85, null, null, null, null, List.of(), List.of(), List.of(), Map.of(), null);
-        var capActual = new AgentCapability("cap-a", null, null, 0.50, null, null, null, null, List.of(), List.of(), List.of(), Map.of(), null);
+        var capDesired = new AgentCapability("cap-a", null, null, 0.85, null, null, null, null, List.of(), List.of(), List.of(), Map.of(), null, List.of());
+        var capActual = new AgentCapability("cap-a", null, null, 0.50, null, null, null, null, List.of(), List.of(), List.of(), Map.of(), null, List.of());
         var descriptor = new AgentDescriptor(
                 "agent-1", "Agent", null, "1.0", "anthropic", "claude", "4.6", "fp1",
                 "domain", "slot", "disp", null, Map.of(), "worker", null, null, List.of(), null,
@@ -133,7 +133,7 @@ class AgentDriftCheckerTest {
 
     @Test
     void agentPresent_allFieldsMatch() {
-        var cap = new AgentCapability("cap-a", null, null, 0.85, 2000L, "medium", null, null, List.of("text"), List.of("text"), List.of("tag"), Map.of("java", 0.95), Set.of("cobol"));
+        var cap = new AgentCapability("cap-a", null, null, 0.85, 2000L, "medium", null, null, List.of("text"), List.of("text"), List.of("tag"), Map.of("java", 0.95), Set.of("cobol"), List.of());
         var disp = AgentDisposition.builder().delegation(false).build();
         var descriptor = new AgentDescriptor(
                 "agent-1", "Agent", null, "1.0", "anthropic", "claude", "4.6", "fp1",
