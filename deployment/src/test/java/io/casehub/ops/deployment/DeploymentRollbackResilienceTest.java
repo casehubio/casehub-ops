@@ -8,13 +8,8 @@ import io.casehub.desiredstate.api.HumanGating;
 import io.casehub.desiredstate.api.NodeId;
 import io.casehub.desiredstate.api.ProvisionContext;
 import io.casehub.desiredstate.api.ProvisionResult;
-import io.casehub.desiredstate.api.StepAction;
 import io.casehub.desiredstate.runtime.DefaultDesiredStateGraphFactory;
-import io.casehub.eidos.api.AgentCapability;
-import io.casehub.eidos.api.AgentDisposition;
 import io.casehub.ops.api.SpecHashStore;
-import io.casehub.ops.api.approval.ApprovalDecision;
-import io.casehub.ops.api.approval.ApprovalEvaluator;
 import io.casehub.ops.api.approval.InMemoryPlanStore;
 import io.casehub.ops.api.deployment.AgentNodeSpec;
 import io.casehub.ops.api.deployment.ChannelNodeSpec;
@@ -149,5 +144,54 @@ class DeploymentRollbackResilienceTest {
         assertThat(r1Again)
                 .as("Re-deprovisioning after isolation should still succeed")
                 .isInstanceOf(DeprovisionResult.Success.class);
+    }
+
+// --- Concurrent safety ---
+
+    @Test
+    void concurrentDeprovision_sameNode_bothComplete() throws Exception {
+        var node = agentNode("agent-conc");
+        provisioner.provision(node, provisionCtx());
+
+        var barrier = new java.util.concurrent.CyclicBarrier(2);
+        var exec    = java.util.concurrent.Executors.newFixedThreadPool(2);
+
+        var f1 = exec.submit(() -> {
+            barrier.await();
+            return provisioner.deprovision(node, deprovisionCtx());
+        });
+        var f2 = exec.submit(() -> {
+            barrier.await();
+            return provisioner.deprovision(node, deprovisionCtx());
+        });
+
+        assertThat(f1.get()).isInstanceOf(DeprovisionResult.Success.class);
+        assertThat(f2.get()).isInstanceOf(DeprovisionResult.Success.class);
+        exec.shutdown();
+    }
+
+    @Test
+    void concurrentProvisionAndDeprovision_noCorruption() throws Exception {
+        var node = agentNode("agent-interleave");
+        provisioner.provision(node, provisionCtx());
+
+        var barrier = new java.util.concurrent.CyclicBarrier(2);
+        var exec    = java.util.concurrent.Executors.newFixedThreadPool(2);
+
+        var deprovisionFuture = exec.submit(() -> {
+            barrier.await();
+            return provisioner.deprovision(node, deprovisionCtx());
+        });
+        var provisionFuture = exec.submit(() -> {
+            barrier.await();
+            return provisioner.provision(node, provisionCtx());
+        });
+
+        var depResult  = deprovisionFuture.get();
+        var provResult = provisionFuture.get();
+
+        assertThat(depResult).isInstanceOf(DeprovisionResult.Success.class);
+        assertThat(provResult).isInstanceOf(ProvisionResult.Success.class);
+        exec.shutdown();
     }
 }
