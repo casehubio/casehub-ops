@@ -31,5 +31,6 @@ application scenarios built on the same platform capabilities.
 | 20 | — | OPERATE — Drift Reconciliation | — | Planner produces minimal remediation for drifted goals |
 | 21 | — | OPERATE — Conditional Goals | — | Runtime conditional goal activation based on environment |
 | 22 | — | OPERATE — Credential Change Cascade | [UC Credential Change](../use-cases/UC-credential-change/) | Structural dependency cascade — output change triggers rollback and re-provision |
+| 23 | — | OPERATE — Compliance Framework Switch | — | Surgical invalidation across compliance domains — framework change triggers selective rollback |
 
 Each level folder contains the topology YAML and a README.md walkthrough.
