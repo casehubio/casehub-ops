@@ -2,27 +2,27 @@
 
 ## Last Session
 
-Completed #267 and #268 — lifecycle-aware desired state documentation.
+Completed #261 (M/Med) and #262 (S/Low) — rollback idempotency verification.
 
-**#267 — Research doc differentiation:** Extended the platform evolution research doc in casehub-parent with a new §8 "Lifecycle-Aware Desired State" covering four properties: co-located lifecycle, surgical invalidation, explicit side-effect cleanup, and audit trail. Honest capability comparisons acknowledging partial capabilities in existing tools. Academic framing with citations. Existing §8 comparison table renumbered to §9 with three new rows.
+**#261 — Rollback idempotency suite:** 42 exhaustive tests across 4 domains verifying every goal's deprovision is safe to call twice and on absent resources. One test class per domain module reusing existing stub infrastructure. No provisioner bugs found — all 21 goals pass both dimensions.
 
-**#268 — Consumer guide scenarios:** Added "Operational Scenarios" section to consumer-guide.md between Purpose and Module Structure. Two scenarios (credential rotation, compliance framework switch) with CaseHub goal YAML and industry-context prose. No specific tool names — uses "industry-standard IaC tools" generically.
+**#262 — UC09/UC10 rollback extensions:** Extended `MonitoringEscalationDimension` and `ComplianceEscalationDimension` with rollback step assertions. Added `casehub-ops-compliance` dependency to topology-tests. Verified audit-logging asymmetry (deactivate only, no data deletion).
 
-## Cross-Repo Changes
+**Decisions:** `AlwaysAutoApproveEvaluator` isolates idempotency from approval flow in deployment tests. Container tests clear `RecordingPodmanClient.existingContainers` between deprovision calls to simulate state transition.
 
-### casehub-parent
-- **Branch:** main
-- **Commit:** 7cbbc8c9
-- **Change:** Added §8 "Lifecycle-Aware Desired State" to research doc `docs/research/2026-06-12-platform-evolution-desiredstate-ras-deployment.md`. Renumbered existing §8 to §9. Added 3 rows to comparison table.
-- **Issue:** casehubio/casehub-ops#267
+## Branch State
+
+- `issue-261-rollback-idempotency` — done, stacked from main
+- `issue-262-uc09-uc10-rollback` — done, stacked on #261
+
+Both items done on their branches, waiting for `work end` to land.
 
 ## Immediate Next Step
 
-Queue is empty. Both #267 and #268 are done and ready to land.
+#263 — Level credential change topology (M/Med). Phase 3 E2E topology level, blocked by desiredstate#286 (stop swallowing rollback failures). Check desiredstate#286 status before starting.
 
 ## References
 
-- `docs/specs/issue-267-research-doc-lifecycle-diff/2026-12-07-research-doc-lifecycle-diff-design.md` — #267 design spec
-- `docs/specs/issue-268-consumer-guide-why-not-tf-ansible/2026-12-07-consumer-guide-scenarios-design.md` — #268 design spec
-- `.notes/plans/2026-12-07-research-doc-lifecycle-diff.md` — #267 implementation plan
-- `.notes/plans/2026-12-07-consumer-guide-scenarios.md` — #268 implementation plan
+- `docs/specs/issue-261-rollback-idempotency/2026-12-08-rollback-idempotency-verification-design.md` — #261 design spec
+- `docs/blog/2026-12-08-mdp01-every-rollback-step-twice.md` — diary entry
+- `.notes/JOURNAL.md` — session details and findings
