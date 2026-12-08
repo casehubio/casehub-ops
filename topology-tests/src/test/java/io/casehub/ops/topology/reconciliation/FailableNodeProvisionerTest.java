@@ -85,6 +85,37 @@ class FailableNodeProvisionerTest {
         assertThat(result).isInstanceOf(ProvisionResult.Success.class);
     }
 
+
+    @Test
+    void deprovision_fails_when_node_configured_to_fail() {
+        provisioner.failDeprovision("app", 2);
+        DesiredNode        node = new DesiredNode(NodeId.of("app"), new TestSpec("k8s_deployment"), HumanGating.NONE);
+        DeprovisionContext ctx  = new DeprovisionContext("tenant", EMPTY_GRAPH);
+
+        DeprovisionResult r1 = provisioner.deprovision(node, ctx);
+        assertThat(r1).isInstanceOf(DeprovisionResult.Failed.class);
+        assertThat(((DeprovisionResult.Failed) r1).reason()).contains("app");
+
+        DeprovisionResult r2 = provisioner.deprovision(node, ctx);
+        assertThat(r2).isInstanceOf(DeprovisionResult.Failed.class);
+
+        DeprovisionResult r3 = provisioner.deprovision(node, ctx);
+        assertThat(r3).isInstanceOf(DeprovisionResult.Success.class);
+    }
+
+
+    @Test
+    void clear_resets_deprovision_state() {
+        provisioner.failDeprovision("x", 1);
+        DesiredNode       node = new DesiredNode(NodeId.of("x"), new TestSpec("k8s_deployment"), HumanGating.NONE);
+        DeprovisionResult r1   = provisioner.deprovision(node, new DeprovisionContext("tenant", EMPTY_GRAPH));
+        assertThat(r1).isInstanceOf(DeprovisionResult.Failed.class);
+
+        provisioner.clear();
+        DeprovisionResult r2 = provisioner.deprovision(node, new DeprovisionContext("tenant", EMPTY_GRAPH));
+        assertThat(r2).isInstanceOf(DeprovisionResult.Success.class);
+    }
+
     private record TestSpec(String type) implements NodeSpec {
         @Override
         public NodeType nodeType() {

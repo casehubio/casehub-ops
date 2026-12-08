@@ -1,6 +1,12 @@
 package io.casehub.ops.topology.reconciliation;
 
-import io.casehub.desiredstate.api.*;
+import io.casehub.desiredstate.api.DeprovisionContext;
+import io.casehub.desiredstate.api.DeprovisionResult;
+import io.casehub.desiredstate.api.DesiredNode;
+import io.casehub.desiredstate.api.NodeProvisioner;
+import io.casehub.desiredstate.api.NodeType;
+import io.casehub.desiredstate.api.ProvisionContext;
+import io.casehub.desiredstate.api.ProvisionResult;
 
 import java.time.Duration;
 import java.util.Map;
@@ -15,6 +21,8 @@ public class FailableNodeProvisioner implements NodeProvisioner {
     public final CopyOnWriteArrayList<DesiredNode> deprovisioned = new CopyOnWriteArrayList<>();
 
     private final Map<String, AtomicInteger> failureBudgets = new ConcurrentHashMap<>();
+    private final Map<String, AtomicInteger> deprovisionFailureBudgets = new ConcurrentHashMap<>();
+
     private volatile Set<NodeType> handledTypes = Set.of();
 
     @Override
@@ -40,12 +48,21 @@ public class FailableNodeProvisioner implements NodeProvisioner {
     @Override
     public DeprovisionResult deprovision(DesiredNode node, DeprovisionContext context) {
         deprovisioned.add(node);
+        AtomicInteger budget = deprovisionFailureBudgets.get(node.id().value());
+        if (budget != null && budget.getAndDecrement() > 0) {
+            return new DeprovisionResult.Failed("injected deprovision failure for " + node.id().value());
+        }
         return new DeprovisionResult.Success();
     }
 
     public void failNode(String nodeId, int times) {
         failureBudgets.put(nodeId, new AtomicInteger(times));
     }
+
+    public void failDeprovision(String nodeId, int times) {
+        deprovisionFailureBudgets.put(nodeId, new AtomicInteger(times));
+    }
+
 
     public void setHandledTypes(Set<NodeType> types) {
         this.handledTypes = Set.copyOf(types);
@@ -55,5 +72,6 @@ public class FailableNodeProvisioner implements NodeProvisioner {
         provisioned.clear();
         deprovisioned.clear();
         failureBudgets.clear();
+        deprovisionFailureBudgets.clear();
     }
 }
