@@ -7,6 +7,9 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import io.casehub.ops.api.deployment.AdaptationActionSpec;
 import io.casehub.ops.api.deployment.AdaptationRuleSpec;
 import io.casehub.ops.api.deployment.PatternTrigger;
+import io.casehub.desiredstate.goal.GoalDefinition;
+import io.casehub.desiredstate.goal.InMemoryGoalRegistry;
+import io.casehub.desiredstate.goal.yaml.GoalYamlParser;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
@@ -62,5 +65,23 @@ public class MonitoringEscalationDimension implements TestDimension {
         AdaptationActionSpec.AddNodeActionSpec proxy =
                 (AdaptationActionSpec.AddNodeActionSpec) rule.actions().get(1);
         assertThat(proxy.template().nodeId()).isEqualTo("debug-proxy-${situation.id}");
+
+        // Rollback verification: both added nodes use the application goal,
+        // which has 2 rollback steps (deregister-service, undeploy)
+        GoalYamlParser parser = new GoalYamlParser();
+        InMemoryGoalRegistry goalRegistry = new InMemoryGoalRegistry();
+        try (InputStream goalIn = getClass().getClassLoader().getResourceAsStream(
+                "META-INF/desiredstate/goals/application.yaml")) {
+            assertThat(goalIn).as("application goal must be on classpath").isNotNull();
+            goalRegistry.register(parser.parse(goalIn).goal());
+        }
+
+        GoalDefinition appGoal = goalRegistry.resolve("application").orElseThrow();
+        assertThat(appGoal.rollback())
+                .as("application goal rollback steps (used by traffic-mirror and debug-proxy)")
+                .hasSize(2);
+        List<String> rollbackNames = appGoal.rollback().stream()
+                .map(s -> s.name()).toList();
+        assertThat(rollbackNames).containsExactly("deregister-service", "undeploy");
     }
 }

@@ -7,6 +7,9 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import io.casehub.ops.api.deployment.AdaptationActionSpec;
 import io.casehub.ops.api.deployment.AdaptationRuleSpec;
 import io.casehub.ops.api.deployment.PatternTrigger;
+import io.casehub.desiredstate.goal.GoalDefinition;
+import io.casehub.desiredstate.goal.InMemoryGoalRegistry;
+import io.casehub.desiredstate.goal.yaml.GoalYamlParser;
 import java.io.InputStream;
 import java.time.Duration;
 import java.util.List;
@@ -70,5 +73,36 @@ public class ComplianceEscalationDimension implements TestDimension {
         assertThat(piiScanner.template().nodeId()).isEqualTo("pii-scanner-${situation.id}");
         assertThat(piiScanner.template().nodeType()).isEqualTo("casehub_application");
         assertThat(piiScanner.dependsOn()).containsExactly("audit-logger");
+
+        // Rollback verification: PII scanner (application goal) has 2 rollback steps
+        GoalYamlParser parser = new GoalYamlParser();
+        InMemoryGoalRegistry goalRegistry = new InMemoryGoalRegistry();
+        try (InputStream appGoalIn = getClass().getClassLoader().getResourceAsStream(
+                "META-INF/desiredstate/goals/application.yaml")) {
+            assertThat(appGoalIn).as("application goal must be on classpath").isNotNull();
+            goalRegistry.register(parser.parse(appGoalIn).goal());
+        }
+
+        GoalDefinition appGoal = goalRegistry.resolve("application").orElseThrow();
+        assertThat(appGoal.rollback())
+                .as("application goal rollback steps (used by pii-scanner)")
+                .hasSize(2);
+        List<String> appRollbackNames = appGoal.rollback().stream()
+                .map(s -> s.name()).toList();
+        assertThat(appRollbackNames).containsExactly("deregister-service", "undeploy");
+
+        // Asymmetry verification: audit-logging rollback has ONLY deactivate-pipeline
+        // — no data deletion. Retention at 365 days stays after rollback (regulatory requirement).
+        try (InputStream auditGoalIn = getClass().getClassLoader().getResourceAsStream(
+                "META-INF/desiredstate/goals/audit-logging.yaml")) {
+            assertThat(auditGoalIn).as("audit-logging goal must be on classpath").isNotNull();
+            goalRegistry.register(parser.parse(auditGoalIn).goal());
+        }
+
+        GoalDefinition auditGoal = goalRegistry.resolve("audit-logging").orElseThrow();
+        assertThat(auditGoal.rollback())
+                .as("audit-logging rollback is asymmetric — deactivate only, no data deletion")
+                .hasSize(1);
+        assertThat(auditGoal.rollback().getFirst().name()).isEqualTo("deactivate-pipeline");
     }
 }
