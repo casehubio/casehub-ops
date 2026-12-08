@@ -116,6 +116,39 @@ class FailableNodeProvisionerTest {
         assertThat(r2).isInstanceOf(DeprovisionResult.Success.class);
     }
 
+
+    @Test
+    void concurrent_deprovision_failureBudget_oneFailsOneSucceeds() throws Exception {
+        provisioner.failDeprovision("app", 1);
+        DesiredNode        node = new DesiredNode(NodeId.of("app"), new TestSpec("k8s_deployment"), HumanGating.NONE);
+        DeprovisionContext ctx  = new DeprovisionContext("tenant", EMPTY_GRAPH);
+
+        var barrier = new java.util.concurrent.CyclicBarrier(2);
+        var exec    = java.util.concurrent.Executors.newFixedThreadPool(2);
+
+        var f1 = exec.submit(() -> {
+            barrier.await();
+            return provisioner.deprovision(node, ctx);
+        });
+        var f2 = exec.submit(() -> {
+            barrier.await();
+            return provisioner.deprovision(node, ctx);
+        });
+
+        var r1 = f1.get();
+        var r2 = f2.get();
+
+        long failCount = java.util.stream.Stream.of(r1, r2)
+                                                .filter(r -> r instanceof DeprovisionResult.Failed).count();
+        long successCount = java.util.stream.Stream.of(r1, r2)
+                                                   .filter(r -> r instanceof DeprovisionResult.Success).count();
+
+        assertThat(failCount).as("Exactly one thread should get Failed").isEqualTo(1);
+        assertThat(successCount).as("Exactly one thread should get Success").isEqualTo(1);
+        assertThat(provisioner.deprovisioned).hasSize(2);
+        exec.shutdown();
+    }
+
     private record TestSpec(String type) implements NodeSpec {
         @Override
         public NodeType nodeType() {
