@@ -1,0 +1,3 @@
+description: "Credential change — config drift triggers rollback and re-provision via structural dependency"
+domain: deployment
+prerequisites: "rollback blocks (#256), rollback failure propagation (desiredstate#286)"

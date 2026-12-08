@@ -1,0 +1,22 @@
+playbook: "1.0"
+schema: ops-deployment
+---
+#@goal(api-registration)
+#@description("Service registered with external API using provided credential")
+#@requires(credential-provider, consumes={api-credential:DESTRUCTIVE})
+#@provides(service:api-registration)
+
+satisfied-when:
+  - registration-state:
+      api: ${api.name}
+      expected: REGISTERED
+
+achieve:
+  - register-api:
+      api: ${api.name}
+      credential: ${credential.name}
+
+rollback:
+  - deregister-api:
+      api: ${api.name}
+      credential: ${credential.name}
