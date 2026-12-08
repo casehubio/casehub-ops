@@ -32,5 +32,6 @@ application scenarios built on the same platform capabilities.
 | 21 | — | OPERATE — Conditional Goals | — | Runtime conditional goal activation based on environment |
 | 22 | — | OPERATE — Credential Change Cascade | [UC Credential Change](../use-cases/UC-credential-change/) | Structural dependency cascade — output change triggers rollback and re-provision |
 | 23 | — | OPERATE — Compliance Framework Switch | — | Surgical invalidation across compliance domains — framework change triggers selective rollback |
+| 24 | — | OPERATE — Graceful Migration | [UC Graceful Migration](../use-cases/UC-graceful-migration/) | Asymmetric rollback — drain, export, destroy with data preservation |
 
 Each level folder contains the topology YAML and a README.md walkthrough.

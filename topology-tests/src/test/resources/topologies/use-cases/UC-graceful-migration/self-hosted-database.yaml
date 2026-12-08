@@ -1,0 +1,33 @@
+playbook: "1.0"
+schema: ops-infra
+---
+#@goal(self-hosted-database)
+#@description("Self-hosted database cluster available and accepting connections")
+#@provides(service:database)
+#@outputs(db-connection)
+
+satisfied-when:
+  - health-check:
+      url: jdbc:postgresql://${db.host}:5432/${db.name}
+      timeout: 5s
+
+achieve:
+  - terraform-apply:
+      type: aws_db_instance
+      spec:
+        engine: postgres
+        engine_version: "16.4"
+        database_name: ${db.name}
+
+rollback:
+  - drain-connections:
+      host: ${db.host}
+      port: 5432
+      timeout: 60s
+  - export-data:
+      host: ${db.host}
+      database: ${db.name}
+      destination: s3://${backup.bucket}/${db.name}-final-${rollback.timestamp}.sql
+  - terraform-destroy:
+      type: aws_db_instance
+      id: ${db.id}

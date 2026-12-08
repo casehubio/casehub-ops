@@ -1,0 +1,21 @@
+playbook: "1.0"
+schema: ops-infra
+---
+#@goal(api-service)
+#@description("API service connected to database")
+#@requires(self-hosted-database, consumes={db-connection:DESTRUCTIVE})
+#@provides(service:api)
+
+satisfied-when:
+  - health-check:
+      url: http://${api.host}:${api.port}/health
+      timeout: 10s
+
+achieve:
+  - deploy-service:
+      name: ${api.name}
+      database-url: jdbc:postgresql://${db.host}:5432/${db.name}
+
+rollback:
+  - stop-service:
+      name: ${api.name}

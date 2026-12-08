@@ -1,0 +1,3 @@
+description: "Graceful migration — partial rollback with intentional data retention"
+domain: infra
+prerequisites: "rollback blocks (#256), rollback failure propagation (desiredstate#286), idempotency contract (desiredstate#289)"
