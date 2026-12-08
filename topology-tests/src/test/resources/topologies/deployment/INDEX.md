@@ -25,5 +25,11 @@ application scenarios built on the same platform capabilities.
 | 14 | [14-fault-recovery/](14-fault-recovery/) | OPERATE — Fault Detection and Replacement | — | Fault detection, automatic recovery, and escalation to human review |
 | 15 | [15-governed-interaction/](15-governed-interaction/) | GOVERN — Negotiation Patterns | — | Multi-agent negotiation with built-in NEGOTIATION protocol |
 | 16 | [16-playbook-approval-gate/](16-playbook-approval-gate/) | GOVERN — Custom Governance Patterns | — | Custom governance via playbook-backed protocol — quorum approval gate |
+| 17 | — | OPERATE — Capability Resolution | — | Planner resolves capability requirements to concrete goal providers |
+| 18 | — | OPERATE — Cost Optimization | — | GOAP+ path selection across alternative goal strategies |
+| 19 | — | GOVERN — Human Gating | — | Human approval gates on provisioning actions |
+| 20 | — | OPERATE — Drift Reconciliation | — | Planner produces minimal remediation for drifted goals |
+| 21 | — | OPERATE — Conditional Goals | — | Runtime conditional goal activation based on environment |
+| 22 | — | OPERATE — Credential Change Cascade | [UC Credential Change](../use-cases/UC-credential-change/) | Structural dependency cascade — output change triggers rollback and re-provision |
 
 Each level folder contains the topology YAML and a README.md walkthrough.
