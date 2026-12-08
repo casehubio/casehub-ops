@@ -11,6 +11,8 @@ import io.casehub.desiredstate.api.ProvisionResult;
 import io.casehub.desiredstate.runtime.DefaultDesiredStateGraphFactory;
 import io.casehub.ops.api.SpecHashStore;
 import io.casehub.ops.api.approval.InMemoryPlanStore;
+import io.casehub.eidos.api.AgentCapability;
+import io.casehub.eidos.api.AgentDisposition;
 import io.casehub.ops.api.deployment.AgentNodeSpec;
 import io.casehub.ops.api.deployment.ChannelNodeSpec;
 import io.casehub.ops.api.deployment.EndpointNodeSpec;
@@ -193,5 +195,55 @@ class DeploymentRollbackResilienceTest {
         assertThat(depResult).isInstanceOf(DeprovisionResult.Success.class);
         assertThat(provResult).isInstanceOf(ProvisionResult.Success.class);
         exec.shutdown();
+    }
+
+// --- Observability and state consistency ---
+
+    @Test
+    void deprovisionSuccess_returnsSuccessResult() {
+        var node = agentNode("agent-meta");
+        provisioner.provision(node, provisionCtx());
+
+        var result = provisioner.deprovision(node, deprovisionCtx());
+        assertThat(result).isInstanceOf(DeprovisionResult.Success.class);
+    }
+
+    @Test
+    void afterDeprovision_specHashCleared() {
+        var spec = new AgentNodeSpec("agent-hash", "Worker", "worker", "anthropic", "claude", "4.6",
+                                     "1.0", "fp1", "domain", "slot", "disp", null, Map.of(),
+                                     List.of(new AgentCapability("cap-a", null, null, null, null, null, null, null, List.of(), List.of(), List.of(), Map.of(), null, List.of())),
+                                     AgentDisposition.builder().delegation(false).build(), "US", "policy", null, List.of());
+        var node = new DesiredNode(NodeId.of("agent-hash"), spec, HumanGating.NONE);
+
+        provisioner.provision(node, provisionCtx());
+        assertThat(specHashStore.hasDrifted(NodeId.of("agent-hash"), spec))
+                .as("After provision, spec hash should be recorded — no drift")
+                .isFalse();
+
+        provisioner.deprovision(node, deprovisionCtx());
+        assertThat(specHashStore.hasDrifted(NodeId.of("agent-hash"), spec))
+                .as("After deprovision, spec hash should be cleared — reports as drifted")
+                .isTrue();
+    }
+
+    @Test
+    void afterDeprovision_reprovisionDetectsDrift() {
+        var spec = new AgentNodeSpec("agent-drift", "Worker", "worker", "anthropic", "claude", "4.6",
+                                     "1.0", "fp1", "domain", "slot", "disp", null, Map.of(),
+                                     List.of(new AgentCapability("cap-a", null, null, null, null, null, null, null, List.of(), List.of(), List.of(), Map.of(), null, List.of())),
+                                     AgentDisposition.builder().delegation(false).build(), "US", "policy", null, List.of());
+        var node = new DesiredNode(NodeId.of("agent-drift"), spec, HumanGating.NONE);
+
+        provisioner.provision(node, provisionCtx());
+        provisioner.deprovision(node, deprovisionCtx());
+
+        var reprovisionResult = provisioner.provision(node, provisionCtx());
+        assertThat(reprovisionResult)
+                .as("Re-provision after deprovision should succeed")
+                .isInstanceOf(ProvisionResult.Success.class);
+        assertThat(specHashStore.hasDrifted(NodeId.of("agent-drift"), spec))
+                .as("After re-provision, spec hash should be re-recorded")
+                .isFalse();
     }
 }
