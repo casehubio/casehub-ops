@@ -16,13 +16,17 @@ api (shared types, SPIs)
  +-- deployment (agent topology)
  +-- infra (infrastructure provisioning)
  +-- compliance (regulatory posture)
- +-- iot (device management)
  +-- container (Podman container provisioning)
  +-- claudony (claudony fleet deployment target)
- +-- app (K8s ops console, embeds engine + desiredstate runtime)
+ +-- service (service layer library — APIs, entities, CDI services, K8s, case descriptors, Flyway)
+ +-- app (thin Quarkus shell — depends solely on service)
+ +-- runtime (universal CaseHub runtime image — all platform + ops service modules)
  +-- testing (shared test fixtures: TargetEnvironment, EnvironmentAwareNodeProvisioner)
  +-- topology-tests (topology YAML verification, multi-env integration tests)
+ +-- examples/deployment-monitoring (monitoring deployment example)
 ```
+
+12 modules total. `service` is the main service layer (APIs, entities, case descriptors, Flyway migrations) — embeddable by any Quarkus app. `app` is a thin shell. `runtime` is the universal CaseHub runtime image — config-driven behavior, one image for all deployment scenarios.
 
 ### The SPI Quad Pattern
 
