@@ -1,40 +1,67 @@
 name: casehub-ops
+repo_key: ops
+github: casehubio/casehub-ops
 work_tracking: true
+stack: Java 21 (on Java 26 JVM), Quarkus 3.39.3
+project_type: java
 routing:
 - artifact: adr
   destination: project
-  notes: '`docs/adr/`'
+  notes: "`docs/adr/`"
 - artifact: specs
   destination: project
-  notes: '`docs/specs/`'
+  notes: "`docs/specs/`"
 - artifact: blog
   destination: project
-  notes: '`docs/blog/` — promoted at work end'
+  notes: "`docs/blog/` — promoted at work end"
 - artifact: plans
   destination: workspace
   notes: stay permanently
 - artifact: handover
   destination: workspace
+documentation_index:
+- topic: SPI Quad pattern (GoalCompiler, NodeProvisioner, ActualStateAdapter, FaultPolicy)
+  document: docs/guides/contributor-guide.md
+  section: §The SPI Quad Pattern
+- topic: Deployment module internals
+  document: docs/guides/contributor-guide.md
+  section: §Deployment Module Internals
+- topic: Infrastructure module internals
+  document: docs/guides/contributor-guide.md
+  section: §Infrastructure Module Internals
+- topic: Compliance module internals
+  document: docs/guides/contributor-guide.md
+  section: §Compliance Module Internals
+- topic: IoT module internals
+  document: docs/guides/contributor-guide.md
+  section: §IoT Module Internals
+- topic: App module (ops console, K8s)
+  document: docs/guides/contributor-guide.md
+  section: §App Module Internals
+- topic: Module structure & deployment modes
+  document: docs/guides/consumer-guide.md
+  section: §Module Structure
+- topic: Deployment, compliance, infra, IoT SPIs
+  document: docs/guides/consumer-guide.md
+  section: §Deployment Module
+- topic: Kubernetes integration
+  document: docs/guides/consumer-guide.md
+  section: §Kubernetes Integration
+- topic: Terraform bridge (credentials, import, mTLS, GPG)
+  document: docs/guides/consumer-guide.md
+  section: §Terraform Bridge
 build:
   commands:
-  - 'mvn --batch-mode install                                        # build all modules'
-  - 'mvn --batch-mode -o test -pl app                                # app tests (offline)'
-  - 'mvn --batch-mode deploy -DskipTests                             # CI only'
-  - 'mvn --batch-mode test -pl topology-tests -Pintegration-live     # live integration tests'
+  - "mvn --batch-mode install                                        # build all modules"
+  - "mvn --batch-mode -o test -pl app                                # app tests (offline)"
+  - "mvn --batch-mode deploy -DskipTests                             # CI only"
+  - "mvn --batch-mode test -pl topology-tests -Pintegration-live     # live integration tests"
   notes: []
 repo_sections:
 - title: Key Design Rules
-  content: '- Each module is a standalone Jandex library activating by classpath presence — no config required.
-
+  content: |
+    - Each module is a standalone Jandex library activating by classpath presence — no config required.
     - `testing` is **never** compile or runtime scope — test only.
-
     - Human nodes generate casehub-work WorkItems, never blocking provisioner calls.
-
     - `service/` implements the desiredstate SPI quad directly — NOT a domain module. `app/` is a thin Quarkus shell.
-
     - Pruning always before growing — dependency-aware ordering by TransitionPlanner.
-
-
-    ---'
-repo_key: ops
-project_type: java

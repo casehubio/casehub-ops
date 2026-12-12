@@ -50,13 +50,14 @@ CI syncs local guides into parent's copies automatically.
 ## Project Type
 
 **Type:** java
+**Stack:** Java 21 (on Java 26 JVM), Quarkus 3.39.3
 
 ---
 
 ## Work Tracking
 
 **Issue tracking:** enabled
-**Repository:** 
+**Repository:** casehubio/casehub-ops
 
 All commits reference an issue — `Refs #N` or `Closes #N`. Before implementation,
 check for an active issue. If none, run issue-workflow Phase 1 first.
@@ -72,6 +73,23 @@ check for an active issue. If none, run issue-workflow Phase 1 first.
 | blog | project | `docs/blog/` — promoted at work end |
 | plans | workspace | stay permanently |
 | handover | workspace |  |
+
+---
+
+## Documentation Index
+
+| Topic | Document | Section |
+|-------|----------|---------|
+| SPI Quad pattern (GoalCompiler, NodeProvisioner, ActualStateAdapter, FaultPolicy) | `docs/guides/contributor-guide.md` | §The SPI Quad Pattern |
+| Deployment module internals | `docs/guides/contributor-guide.md` | §Deployment Module Internals |
+| Infrastructure module internals | `docs/guides/contributor-guide.md` | §Infrastructure Module Internals |
+| Compliance module internals | `docs/guides/contributor-guide.md` | §Compliance Module Internals |
+| IoT module internals | `docs/guides/contributor-guide.md` | §IoT Module Internals |
+| App module (ops console, K8s) | `docs/guides/contributor-guide.md` | §App Module Internals |
+| Module structure & deployment modes | `docs/guides/consumer-guide.md` | §Module Structure |
+| Deployment, compliance, infra, IoT SPIs | `docs/guides/consumer-guide.md` | §Deployment Module |
+| Kubernetes integration | `docs/guides/consumer-guide.md` | §Kubernetes Integration |
+| Terraform bridge (credentials, import, mTLS, GPG) | `docs/guides/consumer-guide.md` | §Terraform Bridge |
 
 ---
 
@@ -96,7 +114,6 @@ mvn --batch-mode test -pl topology-tests -Pintegration-live     # live integrati
 - `service/` implements the desiredstate SPI quad directly — NOT a domain module. `app/` is a thin Quarkus shell.
 - Pruning always before growing — dependency-aware ordering by TransitionPlanner.
 
----
 
 ---
 
