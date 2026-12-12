@@ -1,13 +1,24 @@
+<!-- GENERATED FILE — do not edit directly.
+     Edit claude-md.yaml in this repo + platform.yaml in parent,
+     then run: python3 ../parent/docs/claude-md/generate.py
+     Source: docs/claude-md/template.md + platform.yaml + claude-md.yaml -->
+
 # CLAUDE.md
 
 **Name:** casehub-ops
 
 ## CaseHub Platform Context
 
-This repo is one of 31 in the CaseHub platform — a multi-repo Quarkus/Java
-infrastructure stack for accountable multi-agent AI systems. You are working
-in ONE repo. Other repos own adjacent capabilities. Before designing anything,
-check what already exists and where boundaries are.
+**This repo:** CaseHub deployment, infrastructure, compliance posture
+
+**CaseHub** is a 31-repo Quarkus/Java platform for accountable multi-agent AI systems.
+Four tiers:
+- **Foundation:** platform, ledger, work, qhorus, eidos, neocortex, connectors, worker, ras, desiredstate, iot, pages, mosaic
+- **Orchestration:** engine
+- **Integration:** agency, claudony, workers, openclaw, ops, chat-app, casehub-langchain4j
+- **Applications:** aml, clinical, devtown, life, drafthouse, quarkmind, soc, fsitrading, scaffold
+
+This repo sits in the **integration** tier.
 
 **Pre-release discipline:**
 - Best design is paramount — APIs can change across repos. No backward compatibility constraints.
@@ -40,30 +51,27 @@ CI syncs local guides into parent's copies automatically.
 
 **Type:** java
 
-## Repository Role
-
-Integration-tier domain implementations for the casehub-desiredstate generic runtime.
-Each module provides SPI implementations (GoalCompiler, ActualStateAdapter, NodeProvisioner,
-FaultPolicy) for a specific operational domain: deployment, compliance, infrastructure, containers.
-
 ---
 
 ## Work Tracking
 
 **Issue tracking:** enabled
-**GitHub repo:** casehubio/casehub-ops
+**Repository:** 
+
+All commits reference an issue — `Refs #N` or `Closes #N`. Before implementation,
+check for an active issue. If none, run issue-workflow Phase 1 first.
 
 ---
 
 ## Routing
 
-| Artifact   | Destination | Notes |
-|------------|-------------|-------|
-| adr        | project     | `docs/adr/` |
-| specs      | project     | `docs/specs/` |
-| blog       | project     | `docs/blog/` — promoted at work end |
-| plans      | workspace   | stay permanently |
-| handover   | workspace   | |
+| Artifact | Destination | Notes |
+|----------|-------------|-------|
+| adr | project | `docs/adr/` |
+| specs | project | `docs/specs/` |
+| blog | project | `docs/blog/` — promoted at work end |
+| plans | workspace | stay permanently |
+| handover | workspace |  |
 
 ---
 
@@ -75,6 +83,8 @@ mvn --batch-mode -o test -pl app                                # app tests (off
 mvn --batch-mode deploy -DskipTests                             # CI only
 mvn --batch-mode test -pl topology-tests -Pintegration-live     # live integration tests
 ```
+
+**Versions:** Quarkus `3.39.3`, casehub `0.4-SNAPSHOT`. Bump together across all repos.
 
 ---
 
@@ -88,10 +98,12 @@ mvn --batch-mode test -pl topology-tests -Pintegration-live     # live integrati
 
 ---
 
+---
+
 ## IntelliJ MCP Tools
 
-Two servers available: `mcp__intellij__*` and `mcp__intellij-index__*`. Prefer
-IntelliJ over Bash for all code navigation. Check availability at session start.
+Two servers available: `mcp__intellij__*` and `mcp__intellij-index__*`. Prefer IntelliJ over Bash for all code navigation. Check availability at session start.
+
 
 ---
 
